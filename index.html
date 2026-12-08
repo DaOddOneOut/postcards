@@ -699,7 +699,7 @@ async function exportCard(c,to){
  let file=null;try{file=new File([blob],name,{type:'image/png'})}catch(e){}
  const canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
  const ov=$('#readOv'),wasOpen=!ov.hidden;
- sheetIn.innerHTML=`<h3>Your postcard image</h3><img class="expimg" src="${url}" alt="Postcard image"><p class="hint2">Press and hold the image to save it to your phone.</p><div class="sb">${canShare?'<button id="shr">Share</button>':''}<a href="${url}" download="${name}" id="dl">Download</a><button class="pri" id="cx">Done</button></div>`;
+ sheetIn.innerHTML=`<h3>Your postcard image</h3><img class="expimg" src="${url}" alt="Postcard image"><p class="hint2">Press and hold the image to save it to your phone.</p><div class="sb">${canShare?'<button id="shr">Share</button>':''}${/claude\.(ai|site)|claudeusercontent/.test(location.hostname)?'':`<a href="${url}" download="${name}" id="dl">Download</a>`}<button class="pri" id="cx">Done</button></div>`;
  sheet.hidden=false;if(wasOpen)sheet.style.zIndex=80;
  onSheetClose=()=>{sheet.style.zIndex='';setTimeout(()=>URL.revokeObjectURL(url),60000)};
  $('#cx').onclick=closeSheet;
