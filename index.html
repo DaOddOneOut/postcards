@@ -66,6 +66,28 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .p-grid{background-image:linear-gradient(rgba(70,95,160,.16) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(70,95,160,.16) 1.5px,transparent 1.5px);background-size:6cqw 6cqw}
 .p-dots{background-image:radial-gradient(circle,rgba(70,95,160,.35) 1.4px,transparent 1.9px);background-size:5cqw 5cqw}
 .board.grab{touch-action:none}
+.cas{position:relative}.cas svg{display:block;width:100%;height:auto;filter:drop-shadow(.15em .2em 0 rgba(0,0,0,.15))}
+.cas .dur{position:absolute;left:14%;top:40%;font:700 .9em Nunito,sans-serif;color:#1f1d1a}
+.voice.playing .reel{animation:spin 1s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reader .voice{cursor:pointer}
+.tplbtn{display:block;margin:0 0 12px auto;background:none;border:2px dashed rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 14px;font:700 17px Gaegu,cursive;min-height:38px}
+.tpls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:60dvh;overflow-y:auto;padding:2px}
+.tpls button{border:2px solid transparent;border-radius:14px;background:none;padding:6px;font:700 18px Gaegu,cursive}
+.tpls button:hover{border-color:var(--line)}
+.tplb{pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.2)!important;margin-bottom:6px}
+.recrow{display:flex;align-items:center;gap:16px;margin:8px 0 14px}.recrow>div{flex:1;font-size:15px}
+.recbtn{width:72px;height:72px;border-radius:50%;border:4px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
+.recbtn i{width:30px;height:30px;border-radius:50%;background:var(--seal);transition:border-radius .15s,width .15s,height .15s}
+.recbtn.on i{border-radius:6px;width:26px;height:26px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.5}}
+.recbar{height:8px;border-radius:4px;background:color-mix(in srgb,var(--line) 15%,transparent);margin-top:8px;overflow:hidden}.recbar i{display:block;height:100%;width:0;background:var(--seal)}
+#recA{width:100%;margin-bottom:6px}
+.lockbox{text-align:center;color:#fff;margin:26px auto 8px;display:grid;gap:4px;max-width:320px}
+.lockbox b{font:700 28px Gaegu,cursive}.lockbox span{font-size:18px;font-weight:800;color:#ffd447}.lockbox small{font-size:14px;opacity:.8}
+.tag.lock{background:#1f1d1a;color:#ffd447}
+.whenrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
+.whenrow input{min-height:40px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:transparent;font-size:16px}
 .board.img{background-size:cover;background-position:center}
 .board.img::after{display:none}
 .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14cqw;font:5.4cqw/1.3 'Patrick Hand',cursive;color:#7a746c}
@@ -109,6 +131,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <label>from <input id="from" maxlength="40" placeholder="you" autocomplete="off"></label>
   </div>
   <p class="sample" id="sampleNote" hidden><span>This is a sample card to play with.</span><button id="startFresh">Start a blank one</button></p>
+  <button class="tplbtn" id="tplBtn">Start from a template</button>
   <div class="stage"><div class="board" id="board" aria-label="Postcard canvas"></div></div>
   <p class="tip" id="tip">Tap anything to edit it · pinch to resize · double-tap to lock</p>
   <div class="ctx" id="selbar" hidden></div>
@@ -139,7 +162,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ib.del{border-color:var(--seal);color:var(--seal)}
 .sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
 .sw.on{box-shadow:0 0 0 3px var(--tray),0 0 0 5px var(--line)}
-.adds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.adds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .add.on{background:var(--ink);color:var(--tray)}
 .ink{position:absolute;inset:0;width:100%;height:100%;z-index:900;pointer-events:none;overflow:visible}
 .ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -155,7 +178,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .subh{font:700 18px Gaegu,cursive;margin:4px 0 8px}
 .expimg{display:block;width:100%;max-width:420px;margin:0 auto 10px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);-webkit-touch-callout:default}
 .sb a{display:inline-flex;align-items:center;min-height:46px;border-radius:12px;padding:0 18px;font-weight:800;border:2px solid var(--line);color:inherit;text-decoration:none}
-.add{border:2px solid var(--line);border-radius:14px;background:transparent;padding:8px 2px;font-size:16px!important;min-height:64px!important;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 19px Gaegu,cursive;min-height:72px;justify-content:center}
+.add{border:2px solid var(--line);border-radius:14px;background:transparent;padding:8px 2px;font-size:15px!important;min-height:62px!important;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 19px Gaegu,cursive;min-height:72px;justify-content:center}
 .add svg{width:28px;height:28px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
 .row b{font:700 18px Gaegu,cursive;margin-right:4px;min-width:46px}
@@ -169,7 +192,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
   <section class="tray" aria-label="Tools">
     <div class="adds">
       <button class="add" id="addNote"><svg viewBox="0 0 40 40"><path d="M6 6h28v20l-8 8H6z" fill="#fde58a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11 14h17M11 20h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Note</button>
-      <button class="add" id="addPhoto"><svg viewBox="0 0 40 40"><rect x="7" y="5" width="26" height="30" fill="#fff" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="11" y="9" width="18" height="16" fill="#9fd3f0" stroke="currentColor" stroke-width="2"/></svg>Polaroid</button>
+      <button class="add" id="addPhoto"><svg viewBox="0 0 40 40"><rect x="7" y="5" width="26" height="30" fill="#fff" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="11" y="9" width="18" height="16" fill="#9fd3f0" stroke="currentColor" stroke-width="2"/></svg>Photo</button>
+      <button class="add" id="addVoice"><svg viewBox="0 0 40 40"><rect x="14" y="5" width="12" height="20" rx="6" fill="#f0a020" stroke="currentColor" stroke-width="2.4"/><path d="M9 19a11 11 0 0 0 22 0M20 30v5M14 35h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Voice</button>
       <button class="add" id="addDraw"><svg viewBox="0 0 40 40"><path d="M9 31c4-1 6-6 10-6s3 5 7 4 4-9 7-11" fill="none" stroke="#2346d8" stroke-width="2.6" stroke-linecap="round"/><path d="M25 6l7 7-14 14-8 1 1-8z" fill="#ffd447" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Draw</button>
       <button class="add" id="addSticker"><svg viewBox="0 0 40 40"><path d="M20 33C9 25 5 18 8 12s11-6 12 0c1-6 9-6 12 0s-1 13-12 21z" fill="#ef5b7a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Stickers</button>
       <button class="add" id="addPaper" aria-expanded="false"><svg viewBox="0 0 40 40"><rect x="8" y="5" width="24" height="30" rx="2" fill="#fbf0dc" stroke="currentColor" stroke-width="2.4"/><path d="M12 13h16M12 19h16M12 25h10" stroke="#8fa6d8" stroke-width="2" stroke-linecap="round"/></svg>Paper</button>
@@ -357,6 +381,7 @@ function itemHTML(it,ed){
  if(it.type==='note'){const f=noteFont(it);inner=`<div class="nb" style="background-color:${esc(it.color)}"><div class="nt" style="font-family:${f[1]},cursive;font-size:${(f[2]*(TSZ[it.ts]||TSZ.m)[1]).toFixed(3)}em;color:${esc(it.ink||INKS[0])}">${esc(it.text)||(ed?'<span class="ph">tap, then Write</span>':'')}</div></div>`}
  else if(it.type==='tape')inner=`<div class="tp" style="background:${tapeBg(it.pat,it.color)}"></div>`;
  else if(it.type==='photo')inner=`<figure class="pol"><div class="pf" style="aspect-ratio:${ar(it)}"><img src="${esc(it.src)}" alt="${esc(it.caption||'photo')}" style="${imgStyle(it)}"></div><figcaption>${esc(it.caption)}</figcaption></figure>`;
+ else if(it.type==='voice')inner=`<div class="cas">${CASSETTE}<span class="dur">${fmtSec(it.dur||0)}</span></div>`;
  else inner=stkImg(it.kind);
  return `<div class="it ${it.type}${it.locked?' locked':''}${ed&&sel===it.id?' sel':''}" data-id="${esc(it.id)}" style="${st}"${ed?' tabindex="0"':''}>${inner}${ed&&it.locked?`<span class="lk" aria-label="locked">${IC.lock}</span>`:''}</div>`;
 }
@@ -395,6 +420,7 @@ function renderSel(){
  const L=it.locked,d=L?' disabled':'';
  let h=`<div class="grp"><button class="ib${L?' on':''}" data-a="lock" aria-label="${L?'Unlock':'Lock in place'}">${L?IC.lock:IC.unlock}</button><button class="ib" data-a="rl" aria-label="Rotate left"${d}>${IC.l}</button><button class="ib" data-a="rr" aria-label="Rotate right"${d}>${IC.r}</button><button class="ib" data-a="sm" aria-label="Smaller"${d}>${IC.sm}</button><button class="ib" data-a="lg" aria-label="Bigger"${d}>${IC.lg}</button>`;
  if(it.type==='note')h+=`<button class="ib" data-a="ed" style="margin-left:auto">Write</button>`;
+ if(it.type==='voice')h+=`<button class="ib" data-a="play" style="margin-left:auto">Play</button><button class="ib" data-a="rerec">Re-record</button>`;
  if(it.type==='photo')h+=`<button class="ib" data-a="ph" aria-label="Photo and filters" style="margin-left:auto">${IC.cam}</button><button class="ib" data-a="ed">Caption</button>`;
  h+=`</div><div class="grp"><span class="lbl">layer</span><button class="ib" data-a="top" aria-label="Bring to front">${IC.top}</button><button class="ib" data-a="fwd" aria-label="Bring forward">${IC.fwd}</button><button class="ib" data-a="back" aria-label="Send backward">${IC.back}</button><button class="ib" data-a="bot" aria-label="Send to back">${IC.bot}</button><button class="ib del" data-a="del" aria-label="Remove" style="margin-left:auto">${IC.x}</button></div>`;
  if(it.type==='note')h+=`<div class="grp"><span class="lbl">color</span>${NOTE.map(c=>`<button class="sw${it.color===c?' on':''}" data-a="col" data-c="${c}" style="background:${c}" aria-label="Note color"></button>`).join('')}</div>`;
@@ -508,6 +534,8 @@ function act(a,c){
  if(a==='unlockall'||a==='lockall'){const v=a==='lockall';change(()=>card.items.forEach(i=>i.locked=v));toast(v?'Everything is locked in place.':'Everything is unlocked.');return}
  const it=sel&&find(sel);if(!it)return;
  if(a==='ed'){editText(it);return}
+ if(a==='play'){playVoice(it,board.querySelector(`[data-id="${it.id}"]`));return}
+ if(a==='rerec'){voiceSheet(it);return}
  if(a==='ph'){photoSheet(it);return}
  if(it.locked&&['rl','rr','sm','lg'].includes(a))return;
  change(()=>{
@@ -601,6 +629,8 @@ function photoSheet(it){
  $('#rep').onclick=()=>{replaceId=it.id;closeSheet();$('#file').click()};
  sheetIn.querySelector('.fl').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;sheetIn.querySelectorAll('.fl button').forEach(x=>x.classList.toggle('on',x===b));it.filter=b.dataset.f;live()};
 }
+$('#addVoice').onclick=()=>voiceSheet(null);
+$('#tplBtn').onclick=()=>templateSheet();
 $('#addPhoto').onclick=()=>{replaceId=null;$('#file').click()};
 $('#file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';const rid=replaceId;replaceId=null;if(!f)return;
@@ -665,12 +695,13 @@ function renderBox(){
   const sp=p.card.stamp&&p.card.stamp!=='auto'&&STAMPS.includes(p.card.stamp);
   const st=sp?`<img src="art/stamp-${p.card.stamp}.webp" alt="">`:ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
   const art=p.card.bg==='valentine'?`<img class="eb" src="art/envelope-valentine.webp" alt="">`:`${envSVG()}<img class="tf" src="art/env-flap.webp" alt=""><img class="ts" src="${sealSrc(p.card.seal)}" alt="">`;
-  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>${p.received?'<b class="tag in">received</b>':p.sentId?'<b class="tag">sent</b>':''}from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
+  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${p.received?'<b class="tag in">received</b>':p.sentId?'<b class="tag">sent</b>':''}from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
  }).join('')+'</div>';
 }
 $('#boxList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openCard(+b.dataset.i)});
 function openCard(i){
  const p=box[i];if(!p)return;
+ if(p.received&&lockedUntil(p)){lockedView(p);return}
  const ov=$('#readOv');
  const ph=p.card.items.find(x=>x.type==='photo'),nt=p.card.items.find(x=>x.type==='note');
  ov.innerHTML=`<div class="reader"><p class="from"><span>to ${esc(p.to||'someone special')}, from ${esc(p.from||'you')}</span><small>${fmt(p.created)}</small></p>
@@ -678,13 +709,14 @@ function openCard(i){
  <p class="tapskip" id="skip">Tap to skip</p>
  <div id="rbody" hidden><div class="board" id="rb"></div><div class="rbtns">${p.received?'<button class="pri" id="rBack">Write back</button>':`<button class="pri" id="rSend">${p.sentId?'Send link':'Send to a friend'}</button>`}<button id="rClose">Back to mailbox</button><button id="rCopy">Edit a copy</button><button id="rSave">Save image</button><button class="del" id="rDel">Delete</button></div></div></div>`;
  paintBoard($('#rb'),p.card,false);
+ $('#rb').onclick=e=>{const el=e.target.closest('.voice');if(!el)return;const it=p.card.items.find(x=>x.id===el.dataset.id);if(it)playVoice(it,el)};
  ov.hidden=false;
  let shown=false,t1,t2;
  const reveal=()=>{if(shown)return;shown=true;clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;$('#rClose').focus()};
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(reduce)reveal();
  else{t1=setTimeout(()=>$('#oe')?.classList.add('out'),1750);t2=setTimeout(reveal,2100);$('#oe').onclick=reveal;$('#skip').onclick=reveal}
- $('#rClose').onclick=()=>{ov.hidden=true;ov.innerHTML=''};
+ $('#rClose').onclick=()=>{if(voiceAudio)playVoice(null,voiceEl);ov.hidden=true;ov.innerHTML=''};
  $('#rSave').onclick=()=>exportCard(p.card,p.to);
  if($('#rSend'))$('#rSend').onclick=()=>sendSheet(p,false);
  if($('#rBack'))$('#rBack').onclick=()=>{const p2=snap();card=blank(card);card.to=p.from||'';card.from=p.to||card.from;hist.push(p2);sel=null;ov.hidden=true;ov.innerHTML='';location.hash='write';render();toast('Write your reply, then seal it.')};
@@ -706,6 +738,75 @@ function route(){
  if(v==='box')renderBox();
 }
 addEventListener('hashchange',route);
+// ---------- voice notes ----------
+const CASSETTE=`<svg viewBox="0 0 120 78" aria-hidden="true"><rect x="3" y="3" width="114" height="72" rx="9" fill="#f0a020" stroke="#1f1d1a" stroke-width="4"/><rect x="15" y="12" width="90" height="34" rx="5" fill="#fffdf7" stroke="#1f1d1a" stroke-width="3"/><path d="M22 22h50M22 30h36" stroke="#d23b5b" stroke-width="3" stroke-linecap="round"/><g class="reel"><circle cx="40" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M40 51v14M33 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><g class="reel"><circle cx="80" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M80 51v14M73 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><circle cx="96" cy="29" r="12" fill="#1f1d1a"/><path d="M92 22v14l11-7z" fill="#fff"/></svg>`;
+let voiceAudio=null,voiceEl=null;
+function playVoice(it,el){
+ if(voiceAudio){voiceAudio.pause();voiceEl&&voiceEl.classList.remove('playing');const same=voiceEl===el;voiceAudio=null;voiceEl=null;if(same)return}
+ try{voiceAudio=new Audio(it.src);voiceEl=el;el&&el.classList.add('playing');voiceAudio.onended=()=>{el&&el.classList.remove('playing');voiceAudio=null;voiceEl=null};
+  voiceAudio.play().catch(()=>{el&&el.classList.remove('playing');voiceAudio=null;toast('This phone couldn’t play that voice note.')})}catch(e){toast('This phone couldn’t play that voice note.')}
+}
+const fmtSec=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function voiceSheet(existing){
+ if(inPreview||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice notes work in the installed app (daoddoneout.github.io/postcards).');return}
+ const MAX=20;let stream=null,rec=null,chunks=[],t0=0,tick=null,result=null;
+ sheetIn.innerHTML=`<h3>${existing?'Re-record voice note':'Voice note'}</h3><p class="hint2" style="text-align:left;font-size:15px">Up to ${MAX} seconds. It shows up as a little cassette they tap to play.</p>
+ <div class="recrow"><button class="recbtn" id="recBtn" aria-label="Start recording"><i></i></button><div><b id="recT">0:00</b><span> / 0:${MAX}</span><div class="recbar"><i id="recP"></i></div></div></div>
+ <audio id="recA" controls hidden></audio><div class="sb"><button id="cx">Cancel</button><button class="pri" id="ok" disabled>Add to card</button></div>`;
+ sheet.hidden=false;
+ const stop=()=>{clearInterval(tick);if(rec&&rec.state!=='inactive')rec.stop();};
+ const kill=()=>{stop();stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
+ onSheetClose=kill;
+ $('#cx').onclick=closeSheet;
+ const btn=$('#recBtn');
+ btn.onclick=async()=>{
+  if(rec&&rec.state==='recording'){stop();return}
+  try{stream=stream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast('Microphone access was blocked. Allow it in your browser settings.');return}
+  const mime=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(x){return false}})||'';
+  chunks=[];rec=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{btn.classList.remove('on');btn.setAttribute('aria-label','Record again');const dur=Math.min(MAX,(Date.now()-t0)/1000);const blob=new Blob(chunks,{type:rec.mimeType||mime||'audio/webm'});
+   const fr=new FileReader();fr.onload=()=>{result={src:fr.result,dur:Math.round(dur*10)/10};const a=$('#recA');if(a){a.src=fr.result;a.hidden=false;$('#ok').disabled=false}};fr.readAsDataURL(blob)};
+  rec.start(250);t0=Date.now();btn.classList.add('on');btn.setAttribute('aria-label','Stop recording');$('#recA').hidden=true;$('#ok').disabled=true;
+  tick=setInterval(()=>{const s=(Date.now()-t0)/1000;$('#recT').textContent=fmtSec(Math.min(s,MAX));$('#recP').style.width=Math.min(100,s/MAX*100)+'%';if(s>=MAX)stop()},100);
+ };
+ $('#ok').onclick=()=>{if(!result)return;const r=result;closeSheet();
+  if(existing)change(()=>{existing.src=r.src;existing.dur=r.dur});
+  else{const it=place({type:'voice',w:30,src:r.src,dur:r.dur});change(()=>{card.items.push(it);sel=it.id})}};
+}
+// ---------- open-on dates ----------
+const lockedUntil=p=>{const t=p&&p.card&&p.card.openAt?new Date(p.card.openAt).getTime():0;return t>Date.now()?t:0};
+const fmtDay=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+function countdown(t){const d=Math.max(0,t-Date.now()),D=Math.floor(d/864e5),H=Math.floor(d%864e5/36e5),M=Math.floor(d%36e5/6e4);return D?`${D} day${D>1?'s':''} ${H} hr`:H?`${H} hr ${M} min`:`${M||1} min`}
+function lockedView(p){
+ const t=lockedUntil(p),ov=$('#readOv');
+ ov.innerHTML=`<div class="reader"><p class="from"><span>to ${esc(p.to||'someone special')}, from ${esc(p.from||'someone')}</span></p>
+ <div class="env" style="margin:calc(8vh + 40px) auto 0"><div>${envSVG()}</div><div class="flap" style="transform:none;z-index:4">${flap}</div><div class="front">${pocket}</div><div class="wax" style="transform:none">${waxImg(p.card.seal)}</div></div>
+ <div class="lockbox"><b>Opens ${esc(fmtDay(t))}</b><span id="cd">${countdown(t)} to go</span><small>No peeking. It unlocks by itself on the day.</small></div>
+ <div class="rbtns" style="justify-content:center"><button class="pri" id="rClose">Back to mailbox</button></div></div>`;
+ ov.hidden=false;
+ const iv=setInterval(()=>{const c=$('#cd');if(!c||ov.hidden){clearInterval(iv);return}if(!lockedUntil(p)){clearInterval(iv);ov.hidden=true;openCard(box.indexOf(p));return}c.textContent=countdown(t)+' to go'},30000);
+ $('#rClose').onclick=()=>{clearInterval(iv);ov.hidden=true;ov.innerHTML=''};
+}
+// ---------- starter templates ----------
+const PH='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="#e9e4da"/><rect x="95" y="105" width="110" height="80" rx="12" fill="none" stroke="#8a8378" stroke-width="8"/><circle cx="150" cy="145" r="22" fill="none" stroke="#8a8378" stroke-width="8"/><path d="M125 105l10-16h30l10 16" fill="none" stroke="#8a8378" stroke-width="8" stroke-linejoin="round"/><text x="150" y="228" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#8a8378">hold to add photo</text></svg>`);
+const tS=(kind,x,y,w,r)=>({type:'sticker',kind,x,y,w,r}),tN=(text,color,x,y,w,r,o={})=>({type:'note',text,color,x,y,w,r,...o}),tT=(pat,color,x,y,w,r)=>({type:'tape',pat,color,x,y,w,r}),tP=(x,y,w,r,caption)=>({type:'photo',src:PH,caption,x,y,w,r,filter:'none'});
+const TEMPLATES=[
+ {name:'Birthday',bg:'pinkdots',seal:'gold',stamp:'rainbow',items:[tS('balloons',22,18,28,-8),tP(64,30,46,5,'the birthday star'),tN('Happy birthday!!\nhope your day is as sweet as you are','#fde58a',36,64,50,-4,{font:'doodle',ts:'l',ink:'#d23b5b'}),tS('cupcake',80,70,22,8),tS('confetti',78,90,20,-6),tT('stripe','#ddd0f4',64,8,30,4)]},
+ {name:'Valentine',bg:'valentine',seal:'red',stamp:'valentine',items:[tP(38,34,48,-5,'my favorite person'),tN('be mine?','#f7c6d0',68,64,42,6,{font:'script',ts:'l',ink:'#d23b5b'}),tS('heart',76,22,22,10),tS('heart',20,76,16,-12),tS('envelope',40,84,22,-4),tT('stripe','#f7a8c4',38,12,28,-6)]},
+ {name:'Christmas',bg:'kraft',seal:'green',stamp:'mountain',items:[tS('star',50,13,22,0),tN('Merry Christmas\n& happy new year!\nwish you were here','#fffdf7',50,40,60,-3,{font:'doodle',ts:'l',ink:'#2f7d4f'}),tS('gift',24,72,26,-8),tP(70,72,38,6,'home for the holidays'),tS('sparkle',22,30,14,0),tT('stripe','#f7a8c4',50,25,26,2)]},
+ {name:'Guyana',bg:'airmail',seal:'gold',stamp:'guyana',items:[tS('guyana',24,16,26,-8),tN('Greetings from\nthe Land of Many Waters','#fffdf7',62,24,52,4,{font:'marker',ink:'#2f7d4f'}),tP(38,58,48,-4,'home sweet home'),tS('hibiscus',78,62,24,10),tS('island',76,86,24,-6),tS('sun',16,86,18,0)]},
+ {name:'Thinking of you',bg:'ruled',seal:'navy',stamp:'coffee',items:[tN('thinking of you today.\ncoffee soon?','#bfe0f5',50,30,58,-3,{font:'neat',ts:'l',ink:'#2346d8'}),tS('coffee',24,66,24,-6),tS('plane',66,64,30,8),tS('journal',72,86,22,4),tT('dots','#9fd3f0',50,12,30,-3)]}
+];
+function tplCard(t,keep){return{to:keep?.to||'',from:keep?.from||'',paper:'white',style:'plain',bg:t.bg,seal:t.seal,stamp:t.stamp,items:t.items.map((it,i)=>({...it,id:uid(),z:i+1}))}}
+function templateSheet(){
+ sheetIn.innerHTML=`<h3>Start from a template</h3><p class="hint2" style="text-align:left;font-size:15px">Pick one, then make it yours. Long-press the photo spots to add your pictures.</p><div class="tpls">${TEMPLATES.map((t,i)=>`<button data-tp="${i}"><div class="board tplb" id="tp${i}"></div><span>${esc(t.name)}</span></button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
+ sheet.hidden=false;
+ TEMPLATES.forEach((t,i)=>paintBoard($('#tp'+i),tplCard(t),false));
+ $('#cx').onclick=closeSheet;
+ sheetIn.querySelector('.tpls').onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;const t=TEMPLATES[+b.dataset.tp];closeSheet();change(()=>{card=tplCard(t,card);sel=null});location.hash='write';toast(`${t.name} card ready. Undo brings back your old one.`)};
+}
+
 // ---------- Stage 2: send by link (Firebase, free Spark plan) ----------
 const FBV='13.4.0',FBU=`https://www.gstatic.com/firebasejs/${FBV}/`;
 const inPreview=/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
@@ -748,16 +849,22 @@ async function sendEntry(p){
  return linkFor(id);
 }
 function sendSheet(p,fresh){
- sheetIn.innerHTML=`<h3>${fresh?'Sealed! Send it now?':'Send this postcard'}</h3><p class="hint2" style="text-align:left;font-size:15px">You’ll get a link to text or DM${p.to?' to '+esc(p.to):''}. When they open it, the envelope opens on their phone and the card lands in their mailbox.</p><div id="sendBody"><button class="wide" id="mk" style="background:var(--seal);color:#fff;border-color:var(--seal)">Get send link</button></div><div class="sb"><button id="cx">${fresh?'Later':'Close'}</button></div>`;
+ sheetIn.innerHTML=`<h3>${fresh?'Sealed! Send it now?':'Send this postcard'}</h3><p class="hint2" style="text-align:left;font-size:15px">You’ll get a link to text or DM${p.to?' to '+esc(p.to):''}. When they open it, the envelope opens on their phone and the card lands in their mailbox.</p><div id="sendBody"><div class="whenrow"><b style="font:700 18px Gaegu,cursive">opens</b><button class="chip on" id="wNow">right away</button><button class="chip" id="wDate">on a date</button><input type="date" id="wIn" hidden aria-label="Open date"></div><button class="wide" id="mk" style="background:var(--seal);color:#fff;border-color:var(--seal)">Get send link</button></div><div class="sb"><button id="cx">${fresh?'Later':'Close'}</button></div>`;
  sheet.hidden=false;sheet.style.zIndex=80;onSheetClose=()=>{sheet.style.zIndex=''};
  $('#cx').onclick=closeSheet;
  const mk=$('#mk');
  const show=url=>{const canShare=!!navigator.share;$('#sendBody').innerHTML=`<input class="linkbox" id="lnk" readonly value="${esc(url)}" aria-label="Send link"><div class="grp" style="margin:10px 0">${canShare?'<button class="wide" id="shr" style="flex:1;margin:0">Share</button>':''}<button class="wide" id="cp" style="flex:1;margin:0">Copy link</button></div>`;
   if(canShare)$('#shr').onclick=()=>navigator.share({title:'A postcard for you',text:`${p.from||'Someone'} sent you a postcard ✉️`,url}).catch(()=>{});
   $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied. Paste it in a text or DM.')}catch(e){$('#lnk').select();toast('Select the link and copy it.')}};
-  $('#cx').textContent='Done';renderBox()};
- if(p.sentId){show(linkFor(p.sentId));return}
- mk.onclick=async()=>{mk.disabled=true;mk.textContent='Sending…';
+  $('#cx').textContent='Done';if(lockedUntil(p))$('#sendBody').insertAdjacentHTML('afterbegin',`<p class="hint2" style="text-align:left">Sealed until ${esc(fmtDay(lockedUntil(p)))}. They\u2019ll see a countdown till then.</p>`);renderBox()};
+ if(p.sentId){show(linkFor(p.sentId));if(lockedUntil(p))$('#sendBody').insertAdjacentHTML('afterbegin',`<p class="hint2" style="text-align:left">Opens ${esc(fmtDay(lockedUntil(p)))}</p>`);return}
+ const tm=new Date(Date.now()+864e5),pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ $('#wIn').min=ymd(tm);$('#wIn').value=ymd(tm);
+ $('#wNow').onclick=()=>{$('#wNow').classList.add('on');$('#wDate').classList.remove('on');$('#wIn').hidden=true};
+ $('#wDate').onclick=()=>{$('#wDate').classList.add('on');$('#wNow').classList.remove('on');$('#wIn').hidden=false;try{$('#wIn').showPicker()}catch(e){}};
+ mk.onclick=async()=>{
+  if($('#wDate').classList.contains('on')&&$('#wIn').value){const [y,m,d]=$('#wIn').value.split('-').map(Number);const t=new Date(y,m-1,d);if(t.getTime()<=Date.now()){toast('Pick a day after today.');return}p.card.openAt=t.toISOString()}else delete p.card.openAt;
+  mk.disabled=true;mk.textContent='Sending…';
   try{show(await sendEntry(p))}catch(e){console.error(e);mk.disabled=false;mk.textContent='Try again';const m=e.message==='toobig'?'This card is too big to send. Try fewer photos.':cloudMsg(e);toast(m);
    let det=$('#sendErr');if(!det){det=document.createElement('p');det.id='sendErr';det.className='hint2';det.style.cssText='text-align:left;color:var(--seal);font-size:14px';mk.after(det)}det.textContent=m+(e.code?' (error: '+e.code+')':(e.message&&!['preview','nocfg','toobig'].includes(e.message)?' ('+e.message.slice(0,120)+')':''))}};
 }
@@ -824,6 +931,8 @@ async function cardToCanvas(c,W=1080){
    if(it.pat==='dots'){ctx.fillStyle='rgba(255,255,255,.85)';for(let yy=y+.5*e;yy<y+h;yy+=e)for(let xx=x+.5*e;xx<x+w;xx+=e){ctx.beginPath();ctx.arc(xx,yy,.22*e,0,7);ctx.fill()}}
    if(it.pat==='grid'){ctx.lineWidth=px;for(let xx=x;xx<x+w;xx+=.8*e){ctx.beginPath();ctx.moveTo(xx,y);ctx.lineTo(xx,y+h);ctx.stroke()}for(let yy=y;yy<y+h;yy+=.8*e){ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+w,yy);ctx.stroke()}}
    ctx.restore();
+  }else if(it.type==='voice'){
+   const im=await loadImg('data:image/svg+xml,'+encodeURIComponent(CASSETTE.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))),h=w*78/120;ctx.drawImage(im,-w/2,-h/2,w,h);
   }else{
    const im=await loadImg(`stickers/${stkKey(it.kind)}.webp`),h=w*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,-w/2,-h/2,w,h);
   }}catch(e){}

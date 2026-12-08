@@ -16,6 +16,11 @@ A hand-drawn postcard maker by RT.Animation. Decorate a paper card with polaroid
 - Seal animation, mailbox, envelope-opening animation
 - Installable on Android and iPhone (Add to Home Screen), works offline
 
+## Extras
+- **Open-on dates**: pick a date when sending; the recipient sees a sealed envelope with a countdown until then.
+- **Voice notes**: record up to 20 s; shows as a cassette sticker that plays when tapped.
+- **Templates**: Birthday, Valentine, Christmas, Guyana, Thinking of you.
+
 ## Stage 2: send by link
 Seal a card, tap **Get send link**, and text/DM the link. Opening it plays the envelope animation and saves the card to the recipient's mailbox. No accounts needed.
 
