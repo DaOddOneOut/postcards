@@ -60,7 +60,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .sample{font-size:13px;color:rgba(255,255,255,.8);margin:-4px 0 10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .sample button{background:none;border:0;color:#ffd447;font-weight:800;text-decoration:underline;padding:0;font-size:13px}
 .stage{position:relative}
-.board{position:relative;width:100%;aspect-ratio:4/5;background-color:var(--paper);border-radius:6px;container-type:inline-size;overflow:hidden;color:var(--card-ink);box-shadow:0 2px 0 rgba(0,0,0,.08),10px 14px 0 rgba(10,20,80,.28);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.board{position:relative;isolation:isolate;width:100%;aspect-ratio:4/5;background-color:var(--paper);border-radius:6px;container-type:inline-size;overflow:hidden;color:var(--card-ink);box-shadow:0 2px 0 rgba(0,0,0,.08),10px 14px 0 rgba(10,20,80,.28);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .board::after{content:"";position:absolute;inset:3cqw;border:2px solid rgba(31,29,26,.18);border-radius:4px;pointer-events:none;filter:url(#rough)}
 .p-lines{background-image:repeating-linear-gradient(transparent 0 6cqw,rgba(70,95,160,.22) 6cqw calc(6cqw + 1.5px))}
 .p-grid{background-image:linear-gradient(rgba(70,95,160,.16) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(70,95,160,.16) 1.5px,transparent 1.5px);background-size:6cqw 6cqw}
@@ -108,17 +108,30 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
   </div>
   <p class="sample" id="sampleNote" hidden><span>This is a sample card to play with.</span><button id="startFresh">Start a blank one</button></p>
   <div class="stage"><div class="board" id="board" aria-label="Postcard canvas"></div></div>
+  <p class="tip" id="tip">Tap anything to edit it · pinch to resize · double-tap to lock</p>
+  <div class="ctx" id="selbar" hidden></div>
 
 <style>
-.tray{background:var(--tray);color:var(--ink);border-radius:18px;padding:14px;margin-top:22px;box-shadow:0 3px 0 var(--bg2)}
-.selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:48px;padding-bottom:12px;border-bottom:2px dashed color-mix(in srgb,var(--line) 25%,transparent);margin-bottom:12px}
+.tray{position:relative;background:var(--tray);color:var(--ink);border-radius:18px;padding:12px;margin-top:14px;box-shadow:0 3px 0 var(--bg2)}
+.tip{margin:16px 2px 0;font-size:13px;color:rgba(255,255,255,.75);text-align:center}
+.ctx{background:var(--tray);color:var(--ink);border-radius:16px;padding:10px;margin-top:16px;box-shadow:0 3px 0 var(--bg2);display:flex;flex-direction:column;gap:8px;animation:pop2 .18s ease-out}
+.ctx .grp{gap:6px}.ctx .lbl{font:700 16px Gaegu,cursive;min-width:42px;align-self:center}
+.ctx .sep{width:2px;align-self:stretch;background:color-mix(in srgb,var(--line) 18%,transparent);margin:2px 2px}
+@keyframes pop2{from{transform:translateY(-6px);opacity:0}}
+.pp{border-top:2px dashed color-mix(in srgb,var(--line) 20%,transparent);margin-top:12px;padding-top:2px}
+.more{position:absolute;right:0;bottom:calc(100% + 8px);left:0;background:var(--tray);border:2px solid var(--line);border-radius:14px;padding:6px;display:grid;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:5}
+.more button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:15px;text-align:left}
+.more button:hover{background:color-mix(in srgb,var(--line) 8%,transparent)}
+.more svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.more .danger{color:var(--seal)}
+.old-selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:48px;padding-bottom:12px;border-bottom:2px dashed color-mix(in srgb,var(--line) 25%,transparent);margin-bottom:12px}
 .hint{font-size:15px;color:var(--soft)}
 .ib{min-width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-weight:700;font-size:15px}
 .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ib.del{border-color:var(--seal);color:var(--seal)}
 .sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
 .sw.on{box-shadow:0 0 0 3px var(--tray),0 0 0 5px var(--line)}
-.adds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.adds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .add.on{background:var(--ink);color:var(--tray)}
 .ink{position:absolute;inset:0;width:100%;height:100%;z-index:900;pointer-events:none;overflow:visible}
 .ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -134,33 +147,39 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .subh{font:700 18px Gaegu,cursive;margin:4px 0 8px}
 .expimg{display:block;width:100%;max-width:420px;margin:0 auto 10px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);-webkit-touch-callout:default}
 .sb a{display:inline-flex;align-items:center;min-height:46px;border-radius:12px;padding:0 18px;font-weight:800;border:2px solid var(--line);color:inherit;text-decoration:none}
-.add{border:2px solid var(--line);border-radius:14px;background:transparent;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 19px Gaegu,cursive;min-height:72px;justify-content:center}
-.add svg{width:34px;height:34px}
+.add{border:2px solid var(--line);border-radius:14px;background:transparent;padding:8px 2px;font-size:16px!important;min-height:64px!important;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 19px Gaegu,cursive;min-height:72px;justify-content:center}
+.add svg{width:28px;height:28px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
 .row b{font:700 18px Gaegu,cursive;margin-right:4px;min-width:46px}
 .chip{border:2px solid var(--line);background:transparent;border-radius:999px;padding:6px 13px;font-weight:700;font-size:14px;min-height:38px}
 .chip.on{background:var(--ink);color:var(--tray)}
-.actions{display:flex;gap:8px;margin-top:18px}
+.actions{position:relative;display:flex;gap:8px;margin-top:12px}
 .seal{flex:1;border:0;border-radius:16px;background:var(--seal);color:#fff;font:700 24px Gaegu,cursive;min-height:56px;box-shadow:0 4px 0 #a32a47;display:flex;align-items:center;justify-content:center;gap:8px}
 .seal:active{transform:translateY(3px);box-shadow:0 1px 0 #a32a47}
 .ib:disabled{opacity:.35;cursor:default}
 </style>
   <section class="tray" aria-label="Tools">
-    <div class="selbar" id="selbar"></div>
     <div class="adds">
       <button class="add" id="addNote"><svg viewBox="0 0 40 40"><path d="M6 6h28v20l-8 8H6z" fill="#fde58a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11 14h17M11 20h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Note</button>
       <button class="add" id="addPhoto"><svg viewBox="0 0 40 40"><rect x="7" y="5" width="26" height="30" fill="#fff" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="11" y="9" width="18" height="16" fill="#9fd3f0" stroke="currentColor" stroke-width="2"/></svg>Polaroid</button>
       <button class="add" id="addDraw"><svg viewBox="0 0 40 40"><path d="M9 31c4-1 6-6 10-6s3 5 7 4 4-9 7-11" fill="none" stroke="#2346d8" stroke-width="2.6" stroke-linecap="round"/><path d="M25 6l7 7-14 14-8 1 1-8z" fill="#ffd447" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Draw</button>
       <button class="add" id="addSticker"><svg viewBox="0 0 40 40"><path d="M20 33C9 25 5 18 8 12s11-6 12 0c1-6 9-6 12 0s-1 13-12 21z" fill="#ef5b7a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Stickers</button>
+      <button class="add" id="addPaper" aria-expanded="false"><svg viewBox="0 0 40 40"><rect x="8" y="5" width="24" height="30" rx="2" fill="#fbf0dc" stroke="currentColor" stroke-width="2.4"/><path d="M12 13h16M12 19h16M12 25h10" stroke="#8fa6d8" stroke-width="2" stroke-linecap="round"/></svg>Paper</button>
     </div>
     <input type="file" id="file" accept="image/*" hidden>
-    <div class="row"><b>paper</b><span id="styles" style="display:contents"></span></div>
-    <div class="row"><b>color</b><span id="papers" style="display:contents"></span></div>
+    <div class="pp" id="paperPanel" hidden>
+      <div class="row"><b>style</b><span id="styles" style="display:contents"></span></div>
+      <div class="row"><b>color</b><span id="papers" style="display:contents"></span></div>
+    </div>
     <div class="actions">
       <button class="ib" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-      <button class="ib" id="clear">Clear</button>
-      <button class="ib" id="saveImg" aria-label="Save as image"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+      <button class="ib" id="moreBtn" aria-label="More options" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
       <button class="seal" id="sealBtn">Seal it ♥</button>
+      <div class="more" id="moreMenu" hidden>
+        <button id="saveImg"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save as image</button>
+        <button id="lockAllBtn"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Lock all</span></button>
+        <button id="clear" class="danger"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Clear card</button>
+      </div>
     </div>
   </section>
 </main>
@@ -246,7 +265,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .stks button:hover{border-color:var(--line)}
 .stks{max-height:52dvh;overflow-y:auto}
 .stks img{width:100%;height:100%;object-fit:contain;display:block}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1d1a;color:#fff;padding:12px 18px;border-radius:14px;z-index:70;font-weight:700;font-size:15px;max-width:90vw;text-align:center}
+.toast{z-index:100!important;position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:#1f1d1a;color:#fff;padding:12px 18px;border-radius:14px;z-index:70;font-weight:700;font-size:15px;max-width:90vw;text-align:center}
 </style>
 <div class="ov" id="sealOv" hidden></div>
 <div class="ov" id="readOv" hidden></div>
@@ -339,20 +358,21 @@ const IC={
  cam:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6l2-3h4l2 3"/></svg>'};
 let drawing=false,pen={c:PENS[0],s:PSZ[1]},stroke=null;
 function renderSel(){
- const b=$('#selbar');
- if(drawing){b.innerHTML=`<span class="hint" style="width:100%">Draw or sign right on the card.</span><div class="grp">${PENS.map(c=>`<button class="pen${pen.c===c?' on':''}" data-pc="${c}" style="background:${c}" aria-label="Pen color"></button>`).join('')}</div><div class="grp">${PSZ.map((z,i)=>`<button class="pen${pen.s===z?' on':''}" data-ps="${z}" aria-label="${['Thin','Medium','Thick'][i]} pen"><i style="width:${6+i*5}px;height:${6+i*5}px"></i></button>`).join('')}<button class="ib" data-a="inkundo"${(card.ink||[]).length?'':' disabled'}>${IC.l}Undo line</button><button class="ib del" data-a="inkclear"${(card.ink||[]).length?'':' disabled'}>Erase all</button><button class="ib on" data-a="drawdone">Done</button></div>`;return}
- const it=sel&&find(sel);
+ const b=$('#selbar'),tip=$('#tip');
  const nL=card.items.filter(i=>i.locked).length;
- const ua=nL?`<button class="ib" data-a="unlockall">${IC.unlock}Unlock all (${nL})</button>`:'';
- if(!it){b.innerHTML='<span class="hint">Drag things around the card. Pinch with two fingers to resize and twist to rotate. Double-tap to lock it in place. Long-press a polaroid to change the photo or add a filter.</span>'+(ua?`<div class="grp">${ua}<button class="ib" data-a="lockall">${IC.lock}Lock all</button></div>`:'');return}
+ const lb=$('#lockAllBtn');if(lb)lb.querySelector('span').textContent=nL?`Unlock all (${nL})`:'Lock all';
+ if(drawing){tip.hidden=true;b.hidden=false;
+  b.innerHTML=`<div class="grp"><span class="lbl">pen</span>${PENS.map(c=>`<button class="pen${pen.c===c?' on':''}" data-pc="${c}" style="background:${c}" aria-label="Pen color"></button>`).join('')}</div>
+  <div class="grp"><span class="lbl">size</span>${PSZ.map((z,i)=>`<button class="pen${pen.s===z?' on':''}" data-ps="${z}" aria-label="${['Thin','Medium','Thick'][i]} pen"><i style="width:${6+i*5}px;height:${6+i*5}px"></i></button>`).join('')}<span class="sep"></span><button class="ib" data-a="inkundo" aria-label="Undo line"${(card.ink||[]).length?'':' disabled'}>${IC.l}</button><button class="ib del" data-a="inkclear" aria-label="Erase all drawing"${(card.ink||[]).length?'':' disabled'}>${IC.x}</button><button class="ib on" data-a="drawdone" style="margin-left:auto">Done</button></div>`;return}
+ const it=sel&&find(sel);
+ if(!it){b.hidden=true;b.innerHTML='';tip.hidden=false;return}
+ tip.hidden=true;b.hidden=false;
  const L=it.locked,d=L?' disabled':'';
- let h=`<div class="grp"><button class="ib${L?' on':''}" data-a="lock" aria-label="${L?'Unlock':'Lock in place'}">${L?IC.lock:IC.unlock}${L?'Locked':''}</button><button class="ib" data-a="rl" aria-label="Rotate left"${d}>${IC.l}</button><button class="ib" data-a="rr" aria-label="Rotate right"${d}>${IC.r}</button><button class="ib" data-a="sm" aria-label="Smaller"${d}>${IC.sm}</button><button class="ib" data-a="lg" aria-label="Bigger"${d}>${IC.lg}</button>`;
- if(it.type==='note')h+=`<button class="ib" data-a="ed">Write</button>`;
- if(it.type==='photo')h+=`<button class="ib" data-a="ph" aria-label="Photo and filters">${IC.cam}Photo</button><button class="ib" data-a="ed">Caption</button>`;
- h+=`</div><div class="grp"><button class="ib" data-a="top" aria-label="Bring to front">${IC.top}</button><button class="ib" data-a="fwd" aria-label="Bring forward">${IC.fwd}</button><button class="ib" data-a="back" aria-label="Send backward">${IC.back}</button><button class="ib" data-a="bot" aria-label="Send to back">${IC.bot}</button>`;
- if(it.type==='note')h+=NOTE.map(c=>`<button class="sw${it.color===c?' on':''}" data-a="col" data-c="${c}" style="background:${c}" aria-label="Note color"></button>`).join('');
- h+=`<button class="ib del" data-a="del" aria-label="Remove">${IC.x}</button></div>`;
- if(nL)h+=`<div class="grp">${ua}</div>`;
+ let h=`<div class="grp"><button class="ib${L?' on':''}" data-a="lock" aria-label="${L?'Unlock':'Lock in place'}">${L?IC.lock:IC.unlock}</button><button class="ib" data-a="rl" aria-label="Rotate left"${d}>${IC.l}</button><button class="ib" data-a="rr" aria-label="Rotate right"${d}>${IC.r}</button><button class="ib" data-a="sm" aria-label="Smaller"${d}>${IC.sm}</button><button class="ib" data-a="lg" aria-label="Bigger"${d}>${IC.lg}</button>`;
+ if(it.type==='note')h+=`<button class="ib" data-a="ed" style="margin-left:auto">Write</button>`;
+ if(it.type==='photo')h+=`<button class="ib" data-a="ph" aria-label="Photo and filters" style="margin-left:auto">${IC.cam}</button><button class="ib" data-a="ed">Caption</button>`;
+ h+=`</div><div class="grp"><span class="lbl">layer</span><button class="ib" data-a="top" aria-label="Bring to front">${IC.top}</button><button class="ib" data-a="fwd" aria-label="Bring forward">${IC.fwd}</button><button class="ib" data-a="back" aria-label="Send backward">${IC.back}</button><button class="ib" data-a="bot" aria-label="Send to back">${IC.bot}</button><button class="ib del" data-a="del" aria-label="Remove" style="margin-left:auto">${IC.x}</button></div>`;
+ if(it.type==='note')h+=`<div class="grp"><span class="lbl">color</span>${NOTE.map(c=>`<button class="sw${it.color===c?' on':''}" data-a="col" data-c="${c}" style="background:${c}" aria-label="Note color"></button>`).join('')}</div>`;
  b.innerHTML=h;
 }
 function render(){
@@ -481,7 +501,7 @@ $('#selbar').addEventListener('click',e=>{
  if(pc){pen.c=pc.dataset.pc;renderSel();return}
  if(ps){pen.s=+ps.dataset.ps;renderSel();return}
  const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.c)});
-$('#addDraw').onclick=()=>{drawing=!drawing;sel=null;render();if(drawing)toast('Pen on. Draw on the card, tap Done when finished.')};
+$('#addDraw').onclick=()=>{drawing=!drawing;togglePaper(false);sel=null;render();if(drawing)toast('Pen on. Draw on the card, tap Done when finished.')};
 const inkPt=e=>{const r=board.getBoundingClientRect();return[+(Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100))).toFixed(2),+(Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))).toFixed(2)]};
 
 const sheet=$('#sheet'),sheetIn=$('#sheetIn');
@@ -567,11 +587,17 @@ $('#file').onchange=async e=>{
   change(()=>{card.items.push(it);sel=it.id});
  }catch(err){toast('That photo couldn’t be opened. Try a JPG or PNG.')}
 };
+const togglePaper=v=>{const pp=$('#paperPanel'),on=v??pp.hidden;pp.hidden=!on;$('#addPaper').classList.toggle('on',on);$('#addPaper').setAttribute('aria-expanded',on)};
+$('#addPaper').onclick=()=>togglePaper();
+const closeMore=()=>{$('#moreMenu').hidden=true;$('#moreBtn').setAttribute('aria-expanded','false')};
+$('#moreBtn').onclick=e=>{e.stopPropagation();const m=$('#moreMenu');m.hidden=!m.hidden;$('#moreBtn').setAttribute('aria-expanded',!m.hidden);renderSel()};
+document.addEventListener('click',e=>{if(!e.target.closest('#moreMenu,#moreBtn'))closeMore()});
+$('#lockAllBtn').onclick=()=>{closeMore();act(card.items.some(i=>i.locked)?'unlockall':'lockall')};
 $('#styles').onclick=e=>{const b=e.target.closest('[data-s]');if(b)change(()=>card.style=b.dataset.s)};
 $('#papers').onclick=e=>{const b=e.target.closest('[data-p]');if(b)change(()=>card.paper=b.dataset.p)};
 for(const k of['to','from'])$('#'+k).addEventListener('input',e=>{card[k]=e.target.value;saveDraft()});
 $('#undo').onclick=()=>{if(!hist.length)return;card=JSON.parse(hist.pop());sel=null;render()};
-$('#clear').onclick=()=>{if(card.items.length||(card.ink||[]).length)change(()=>{card.items=[];card.ink=[];sel=null});toast('Cleared. Undo brings it back.')};
+$('#clear').onclick=()=>{closeMore();if(card.items.length||(card.ink||[]).length)change(()=>{card.items=[];card.ink=[];sel=null});toast('Cleared. Undo brings it back.')};
 $('#startFresh').onclick=()=>change(()=>{card=blank();sel=null});
 
 const envSVG=(fill='#fff8ec')=>`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="141" height="96" rx="4" fill="${fill}" stroke="#1f1d1a" stroke-width="2.6"/><path d="M2 40l70 32 71-32" fill="none" stroke="#1f1d1a" stroke-width="2" opacity=".35"/></svg>`;
@@ -579,18 +605,22 @@ const pocket=`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden=
 const flap=`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2.5 2.5h140L72.5 64z" fill="#f6e6c8" stroke="#1f1d1a" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
 const wax=`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3c6 4 10 1 14 6s9 6 9 12-3 9-1 15-4 10-9 12-7 7-13 7-10-6-15-8-8-8-8-14 3-8 1-13 4-10 9-11 7-6 13-6z" fill="#e04b6b" stroke="#1f1d1a" stroke-width="2"/><path d="M30 42c-9-6-12-11-10-15s7-3 10 1c3-4 8-5 10-1s-1 9-10 15z" fill="#fff"/></svg>`;
 
+let sealing=false;
 $('#sealBtn').onclick=async()=>{
+ if(sealing)return;
  if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}
- drawing=false;
- const entry={id:uid(),to:card.to.trim(),from:card.from.trim(),created:new Date().toISOString(),card:{...card,sample:false}};
- box.unshift(entry);
- if(!(await persist(K.box,box))){box.shift();toast('Your phone’s storage for this app is full. Delete an old postcard or use fewer photos.');return}
+ sealing=true;drawing=false;
+ const entry={id:uid(),to:(card.to||'').trim(),from:(card.from||'').trim(),created:new Date().toISOString(),card:JSON.parse(JSON.stringify({...card,sample:false}))};
+ const ph=entry.card.items.find(x=>x.type==='photo'),nt=entry.card.items.find(x=>x.type==='note');
  const ov=$('#sealOv');
- ov.innerHTML=`<div class="env"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini"><b></b><i></i></div><div class="front">${pocket}</div><div class="wax">${wax}</div></div><p class="ovmsg">Sealed${entry.to?' for '+esc(entry.to):''}! It’s in your mailbox.</p>`;
+ ov.innerHTML=`<div class="env"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[entry.card.paper]||PAPER.white}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:'display:none'}"></b><i style="${nt?`background:${esc(nt.color)}`:'display:none'}"></i></div><div class="front">${pocket}</div><div class="wax">${wax}</div></div><p class="ovmsg">Sealed${entry.to?' for '+esc(entry.to):''}! It’s in your mailbox.</p>`;
  ov.hidden=false;
  requestAnimationFrame(()=>ov.firstElementChild.classList.add('play'));
+ box.unshift(entry);
+ const ok=await persist(K.box,box);
+ if(!ok){box.shift();ov.hidden=true;ov.innerHTML='';sealing=false;toast('Your phone’s storage for this app is full. Delete an old postcard or use fewer photos.');return}
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
- setTimeout(()=>{ov.hidden=true;ov.innerHTML='';hist=[];card=blank(card);sel=null;render();location.hash='mailbox';setTimeout(()=>sendSheet(entry,true),250)},reduce?900:2700);
+ setTimeout(()=>{ov.hidden=true;ov.innerHTML='';sealing=false;hist=[];card=blank(card);sel=null;render();location.hash='mailbox';setTimeout(()=>sendSheet(entry,true),250)},reduce?900:2700);
 };
 
 const fmt=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
@@ -782,7 +812,7 @@ async function exportCard(c,to){
  $('#cx').onclick=closeSheet;
  if(canShare)$('#shr').onclick=()=>navigator.share({files:[file],title:'A postcard for you'}).catch(()=>{});
 }
-$('#saveImg').onclick=()=>{if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}exportCard(card,card.to)};
+$('#saveImg').onclick=()=>{closeMore();if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}exportCard(card,card.to)};
 render();route();
 Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
  if(d&&!hist.length&&card.sample){card=d;render()}
