@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&family=Caveat:wght@500;700&family=Permanent+Marker&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful, tender, handmade — a friend's letter, not a SaaS tool.
    IDEA: a stationery kit on a desk: paper card, sticky notes, polaroids, stickers, envelope.
@@ -118,7 +118,22 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ib.del{border-color:var(--seal);color:var(--seal)}
 .sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
 .sw.on{box-shadow:0 0 0 3px var(--tray),0 0 0 5px var(--line)}
-.adds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.adds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.add.on{background:var(--ink);color:var(--tray)}
+.ink{position:absolute;inset:0;width:100%;height:100%;z-index:900;pointer-events:none;overflow:visible}
+.ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.board.drawing{touch-action:none;cursor:crosshair;box-shadow:0 0 0 4px #ffd447,10px 14px 0 rgba(10,20,80,.28)}
+.board.drawing .it{pointer-events:none}
+.tp{aspect-ratio:4.5/1;opacity:.88;box-shadow:0 .1em .25em rgba(0,0,0,.12);clip-path:polygon(0 0,100% 0,97% 25%,100% 50%,97% 75%,100% 100%,0 100%,3% 75%,0 50%,3% 25%)}
+.pen{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0;display:grid;place-items:center;background:transparent}
+.pen i{display:block;border-radius:50%;background:currentColor}
+.pen.on{box-shadow:0 0 0 3px var(--tray),0 0 0 5px var(--line)}
+.tapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tapes button{border:2px solid transparent;border-radius:12px;background:color-mix(in srgb,var(--line) 7%,transparent);padding:14px 10px;font-size:15px}
+.tapes .tp{font-size:12px}
+.subh{font:700 18px Gaegu,cursive;margin:4px 0 8px}
+.expimg{display:block;width:100%;max-width:420px;margin:0 auto 10px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);-webkit-touch-callout:default}
+.sb a{display:inline-flex;align-items:center;min-height:46px;border-radius:12px;padding:0 18px;font-weight:800;border:2px solid var(--line);color:inherit;text-decoration:none}
 .add{border:2px solid var(--line);border-radius:14px;background:transparent;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 19px Gaegu,cursive;min-height:72px;justify-content:center}
 .add svg{width:34px;height:34px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
@@ -135,7 +150,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <div class="adds">
       <button class="add" id="addNote"><svg viewBox="0 0 40 40"><path d="M6 6h28v20l-8 8H6z" fill="#fde58a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11 14h17M11 20h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Note</button>
       <button class="add" id="addPhoto"><svg viewBox="0 0 40 40"><rect x="7" y="5" width="26" height="30" fill="#fff" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="11" y="9" width="18" height="16" fill="#9fd3f0" stroke="currentColor" stroke-width="2"/></svg>Polaroid</button>
-      <button class="add" id="addSticker"><svg viewBox="0 0 40 40"><path d="M20 33C9 25 5 18 8 12s11-6 12 0c1-6 9-6 12 0s-1 13-12 21z" fill="#ef5b7a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Sticker</button>
+      <button class="add" id="addDraw"><svg viewBox="0 0 40 40"><path d="M9 31c4-1 6-6 10-6s3 5 7 4 4-9 7-11" fill="none" stroke="#2346d8" stroke-width="2.6" stroke-linecap="round"/><path d="M25 6l7 7-14 14-8 1 1-8z" fill="#ffd447" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Draw</button>
+      <button class="add" id="addSticker"><svg viewBox="0 0 40 40"><path d="M20 33C9 25 5 18 8 12s11-6 12 0c1-6 9-6 12 0s-1 13-12 21z" fill="#ef5b7a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Stickers</button>
     </div>
     <input type="file" id="file" accept="image/*" hidden>
     <div class="row"><b>paper</b><span id="styles" style="display:contents"></span></div>
@@ -143,6 +159,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <div class="actions">
       <button class="ib" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
       <button class="ib" id="clear">Clear</button>
+      <button class="ib" id="saveImg" aria-label="Save as image"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
       <button class="seal" id="sealBtn">Seal it ♥</button>
     </div>
   </section>
@@ -237,7 +254,17 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 {
 const $=s=>document.querySelector(s);
 const NOTE=['#fde58a','#f7c6d0','#bfe0f5','#c9ebc8','#ddd0f4'];
-const PAPER={white:'#fffdf7',butter:'#fdf3d0',blush:'#fbe4e6',sky:'#e4f0fa',mint:'#e7f3e3'};
+const PAPER={white:'#fffdf7',butter:'#fdf3d0',blush:'#fbe4e6',sky:'#e4f0fa',mint:'#e7f3e3',lilac:'#ece4f7',kraft:'#dcc296'};
+const FONTS={neat:['Neat',"'Patrick Hand'",1],script:['Script',"'Caveat'",1.22],doodle:['Doodle',"'Gaegu'",1.12],marker:['Marker',"'Permanent Marker'",.82]};
+const TSZ={s:['S',.82],m:['M',1],l:['L',1.25]};
+const INKS=['#1f1d1a','#2346d8','#d23b5b','#6b3fb8','#2f7d4f'];
+const PENS=['#1f1d1a','#2346d8','#d23b5b','#2f7d4f','#f0a020','#ffffff'];
+const PSZ=[.5,1,2];
+const TAPES=[['stripe','#f7a8c4'],['dots','#9fd3f0'],['plain','#fde58a'],['grid','#c9ebc8'],['stripe','#ddd0f4'],['dots','#ffb37a']];
+const tapeBg=(pat,c)=>({stripe:`repeating-linear-gradient(45deg,${c} 0 .6em,rgba(255,255,255,.55) .6em 1.2em),${c}`,dots:`radial-gradient(circle,rgba(255,255,255,.85) .22em,transparent .26em) 0 0/1em 1em,${c}`,grid:`linear-gradient(rgba(255,255,255,.7) 1px,transparent 1px) 0 0/.8em .8em,linear-gradient(90deg,rgba(255,255,255,.7) 1px,transparent 1px) 0 0/.8em .8em,${c}`}[pat]||c);
+const noteFont=it=>FONTS[it.font]||FONTS.neat;
+const pathD=p=>{if(!p.length)return'';const P=p.map(([x,y])=>[x,y*1.25]);if(P.length<3)return`M${P[0][0]} ${P[0][1]}L${(P[1]||P[0])[0]+.01} ${(P[1]||P[0])[1]}`;let d=`M${P[0][0]} ${P[0][1]}`;for(let i=1;i<P.length-1;i++){const mx=(P[i][0]+P[i+1][0])/2,my=(P[i][1]+P[i+1][1])/2;d+=`Q${P[i][0]} ${P[i][1]} ${mx.toFixed(2)} ${my.toFixed(2)}`}const L=P[P.length-1];return d+`L${L[0]} ${L[1]}`};
+const inkSVG=c=>`<svg class="ink" viewBox="0 0 100 125" preserveAspectRatio="none" aria-hidden="true">${(c.ink||[]).map(k=>`<path d="${pathD(k.p)}" stroke="${esc(k.c)}" stroke-width="${k.s}"/>`).join('')}<path id="live"/></svg>`;
 const STYLES=['plain','lines','grid','dots'];
 const FILTERS={none:['Original','none'],warm:['Warm','sepia(.25) saturate(1.3) hue-rotate(-8deg)'],cool:['Cool','saturate(.9) hue-rotate(12deg) brightness(1.04)'],bw:['B&W','grayscale(1) contrast(1.1)'],faded:['Faded','contrast(.8) brightness(1.1) saturate(.75)'],vintage:['Vintage','sepia(.55) contrast(.95) brightness(1.05)'],vivid:['Vivid','saturate(1.6) contrast(1.08)'],dream:['Dreamy','brightness(1.12) contrast(.85) saturate(1.2) blur(.4px)']};
 const fcss=k=>(FILTERS[k]||FILTERS.none)[1];
@@ -282,7 +309,8 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 function itemHTML(it,ed){
  const st=`left:${it.x}%;top:${it.y}%;width:${it.w}%;--r:${it.r}deg;z-index:${it.z};--fs:${(it.w*.1).toFixed(2)}cqw`;
  let inner='';
- if(it.type==='note')inner=`<div class="nb" style="background-color:${esc(it.color)}"><div class="nt">${esc(it.text)||(ed?'<span class="ph">tap, then Write</span>':'')}</div></div>`;
+ if(it.type==='note'){const f=noteFont(it);inner=`<div class="nb" style="background-color:${esc(it.color)}"><div class="nt" style="font-family:${f[1]},cursive;font-size:${(f[2]*(TSZ[it.ts]||TSZ.m)[1]).toFixed(3)}em;color:${esc(it.ink||INKS[0])}">${esc(it.text)||(ed?'<span class="ph">tap, then Write</span>':'')}</div></div>`}
+ else if(it.type==='tape')inner=`<div class="tp" style="background:${tapeBg(it.pat,it.color)}"></div>`;
  else if(it.type==='photo')inner=`<figure class="pol"><div class="pf" style="aspect-ratio:${ar(it)}"><img src="${esc(it.src)}" alt="${esc(it.caption||'photo')}" style="${imgStyle(it)}"></div><figcaption>${esc(it.caption)}</figcaption></figure>`;
  else inner=stkImg(it.kind);
  return `<div class="it ${it.type}${it.locked?' locked':''}${ed&&sel===it.id?' sel':''}" data-id="${esc(it.id)}" style="${st}"${ed?' tabindex="0"':''}>${inner}${ed&&it.locked?`<span class="lk" aria-label="locked">${IC.lock}</span>`:''}</div>`;
@@ -290,7 +318,7 @@ function itemHTML(it,ed){
 function paintBoard(el,c,ed){
  el.className='board p-'+(STYLES.includes(c.style)?c.style:'plain');
  el.style.setProperty('--paper',PAPER[c.paper]||PAPER.white);
- el.innerHTML=c.items.map(i=>itemHTML(i,ed)).join('')+(ed&&!c.items.length?'<div class="empty">A blank card. Add a note, a polaroid or a sticker below.</div>':'');
+ el.innerHTML=c.items.map(i=>itemHTML(i,ed)).join('')+(ed&&!c.items.length&&!(c.ink||[]).length?'<div class="empty">A blank card. Add a note, a polaroid or a sticker below.</div>':'')+inkSVG(c);
 }
 const IC={
  l:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>',
@@ -306,8 +334,11 @@ const IC={
  top:'<svg viewBox="0 0 24 24"><path d="M12 20V8M6 13l6-6 6 6M5 3h14"/></svg>',
  bot:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg>',
  cam:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6l2-3h4l2 3"/></svg>'};
+let drawing=false,pen={c:PENS[0],s:PSZ[1]},stroke=null;
 function renderSel(){
- const it=sel&&find(sel),b=$('#selbar');
+ const b=$('#selbar');
+ if(drawing){b.innerHTML=`<span class="hint" style="width:100%">Draw or sign right on the card.</span><div class="grp">${PENS.map(c=>`<button class="pen${pen.c===c?' on':''}" data-pc="${c}" style="background:${c}" aria-label="Pen color"></button>`).join('')}</div><div class="grp">${PSZ.map((z,i)=>`<button class="pen${pen.s===z?' on':''}" data-ps="${z}" aria-label="${['Thin','Medium','Thick'][i]} pen"><i style="width:${6+i*5}px;height:${6+i*5}px"></i></button>`).join('')}<button class="ib" data-a="inkundo"${(card.ink||[]).length?'':' disabled'}>${IC.l}Undo line</button><button class="ib del" data-a="inkclear"${(card.ink||[]).length?'':' disabled'}>Erase all</button><button class="ib on" data-a="drawdone">Done</button></div>`;return}
+ const it=sel&&find(sel);
  const nL=card.items.filter(i=>i.locked).length;
  const ua=nL?`<button class="ib" data-a="unlockall">${IC.unlock}Unlock all (${nL})</button>`:'';
  if(!it){b.innerHTML='<span class="hint">Drag things around the card. Pinch with two fingers to resize and twist to rotate. Double-tap to lock it in place. Long-press a polaroid to change the photo or add a filter.</span>'+(ua?`<div class="grp">${ua}<button class="ib" data-a="lockall">${IC.lock}Lock all</button></div>`:'');return}
@@ -323,7 +354,8 @@ function renderSel(){
 }
 function render(){
  paintBoard(board,card,true);
- board.classList.toggle('grab',!!sel);
+ board.classList.toggle('grab',!!sel);board.classList.toggle('drawing',drawing);
+ $('#addDraw').classList.toggle('on',drawing);
  for(const k of['to','from']){const i=$('#'+k);if(document.activeElement!==i)i.value=card[k]||''}
  $('#sampleNote').hidden=!card.sample;
  $('#styles').innerHTML=STYLES.map(s=>`<button class="chip${card.style===s?' on':''}" data-s="${s}">${s}</button>`).join('');
@@ -345,6 +377,7 @@ const pts=new Map();
 board.addEventListener('contextmenu',e=>e.preventDefault());
 const two=()=>{const [a,b]=[...pts.values()];return{d:Math.hypot(b.x-a.x,b.y-a.y),a:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,mx:(a.x+b.x)/2,my:(a.y+b.y)/2}};
 board.addEventListener('pointerdown',e=>{
+ if(drawing){if(stroke)return;e.preventDefault();try{board.setPointerCapture(e.pointerId)}catch(x){}stroke={id:e.pointerId,c:pen.c,s:pen.s,p:[inkPt(e)]};const lv=board.querySelector('#live');lv.setAttribute('stroke',pen.c);lv.setAttribute('stroke-width',pen.s);lv.setAttribute('d',pathD(stroke.p));return}
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  try{board.setPointerCapture(e.pointerId)}catch(x){}
  if(pts.size===2&&drag){
@@ -365,6 +398,7 @@ board.addEventListener('pointerdown',e=>{
  if(it.type==='photo')lpT=setTimeout(()=>{if(drag&&!drag.moved&&pts.size===1){drag.long=true;try{navigator.vibrate&&navigator.vibrate(20)}catch(x){}photoSheet(it)}},550);
 });
 board.addEventListener('pointermove',e=>{
+ if(drawing){if(!stroke||e.pointerId!==stroke.id)return;const q=inkPt(e),l=stroke.p[stroke.p.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])<.35)return;stroke.p.push(q);board.querySelector('#live').setAttribute('d',pathD(stroke.p));return}
  if(!pts.has(e.pointerId))return;
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch&&pts.size>=2){
@@ -389,6 +423,7 @@ board.addEventListener('pointermove',e=>{
 const commitMove=before=>{hist.push(before);if(hist.length>60)hist.shift();card.sample=false;$('#undo').disabled=false;$('#sampleNote').hidden=true;saveDraft()};
 const endDrag=()=>{clearTimeout(lpT);if(drag&&drag.moved&&!drag.it.locked&&!afterPinch)commitMove(drag.before);drag=null};
 const up=e=>{
+ if(drawing){if(!stroke||e.pointerId!==stroke.id)return;const k=stroke;stroke=null;change(()=>{(card.ink=card.ink||[]).push({c:k.c,s:k.s,p:k.p})});return}
  if(!pts.has(e.pointerId))return;
  pts.delete(e.pointerId);
  if(pinch){if(pts.size<2){commitMove(pinch.before);pinch=null;afterPinch=true;drag=null}return}
@@ -415,6 +450,9 @@ board.addEventListener('keydown',e=>{
 });
 
 function act(a,c){
+ if(a==='inkundo'){change(()=>card.ink.pop());return}
+ if(a==='inkclear'){change(()=>card.ink=[]);return}
+ if(a==='drawdone'){drawing=false;render();return}
  if(a==='unlockall'||a==='lockall'){const v=a==='lockall';change(()=>card.items.forEach(i=>i.locked=v));toast(v?'Everything is locked in place.':'Everything is unlocked.');return}
  const it=sel&&find(sel);if(!it)return;
  if(a==='ed'){editText(it);return}
@@ -435,7 +473,13 @@ function act(a,c){
   if(a==='del'){card.items=card.items.filter(i=>i!==it);sel=null}
  });
 }
-$('#selbar').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.c)});
+$('#selbar').addEventListener('click',e=>{
+ const pc=e.target.closest('[data-pc]'),ps=e.target.closest('[data-ps]');
+ if(pc){pen.c=pc.dataset.pc;renderSel();return}
+ if(ps){pen.s=+ps.dataset.ps;renderSel();return}
+ const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.c)});
+$('#addDraw').onclick=()=>{drawing=!drawing;sel=null;render();if(drawing)toast('Pen on. Draw on the card, tap Done when finished.')};
+const inkPt=e=>{const r=board.getBoundingClientRect();return[+(Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100))).toFixed(2),+(Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))).toFixed(2)]};
 
 const sheet=$('#sheet'),sheetIn=$('#sheetIn');
 let replaceId=null;
@@ -444,11 +488,25 @@ function closeSheet(){sheet.hidden=true;sheetIn.innerHTML='';const f=onSheetClos
 sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
 function editText(it){
  const isNote=it.type==='note';
- sheetIn.innerHTML=`<h3>${isNote?'Write on the note':'Polaroid caption'}</h3><textarea id="ta" maxlength="${isNote?240:60}" placeholder="${isNote?'say something sweet…':'where was this?'}"></textarea><div class="sb"><button id="cx">Cancel</button><button class="pri" id="ok">Done</button></div>`;
- const ta=$('#ta');ta.value=isNote?it.text:it.caption;
- sheet.hidden=false;ta.focus();
- $('#cx').onclick=closeSheet;
- $('#ok').onclick=()=>{const v=ta.value;closeSheet();change(()=>{if(isNote)it.text=v;else it.caption=v})};
+ if(!isNote){
+  sheetIn.innerHTML=`<h3>Polaroid caption</h3><textarea id="ta" maxlength="60" placeholder="where was this?"></textarea><div class="sb"><button id="cx">Cancel</button><button class="pri" id="ok">Done</button></div>`;
+  const ta=$('#ta');ta.value=it.caption||'';sheet.hidden=false;ta.focus();
+  $('#cx').onclick=closeSheet;$('#ok').onclick=()=>{const v=ta.value;closeSheet();change(()=>it.caption=v)};return;
+ }
+ const st={font:it.font||'neat',ts:it.ts||'m',ink:it.ink||INKS[0]};
+ sheetIn.innerHTML=`<h3>Write on the note</h3><textarea id="ta" maxlength="240" placeholder="say something sweet…" style="background:${esc(it.color)}"></textarea>
+ <div class="ctl" style="margin-top:12px"><span class="lab">font</span><span id="fo" style="display:contents"></span></div>
+ <div class="ctl"><span class="lab">size</span><span id="sz" style="display:contents"></span><span class="lab" style="margin-left:8px">ink</span><span id="ik" style="display:contents"></span></div>
+ <div class="sb"><button id="cx">Cancel</button><button class="pri" id="ok">Done</button></div>`;
+ const ta=$('#ta');ta.value=it.text||'';
+ const paint=()=>{const f=FONTS[st.font];ta.style.fontFamily=f[1]+',cursive';ta.style.fontSize=(21*f[2]*TSZ[st.ts][1]).toFixed(1)+'px';ta.style.color=st.ink;
+  $('#fo').innerHTML=Object.entries(FONTS).map(([k,f])=>`<button class="chip${st.font===k?' on':''}" data-fo="${k}" style="font-family:${f[1]},cursive;font-size:${(15*f[2]).toFixed(0)}px">${f[0]}</button>`).join('');
+  $('#sz').innerHTML=Object.entries(TSZ).map(([k,v])=>`<button class="chip${st.ts===k?' on':''}" data-sz="${k}">${v[0]}</button>`).join('');
+  $('#ik').innerHTML=INKS.map(c=>`<button class="sw${st.ink===c?' on':''}" data-ik="${c}" style="background:${c}" aria-label="Ink color"></button>`).join('')};
+ paint();sheet.hidden=false;ta.focus();
+ sheetIn.onclick=e=>{const f=e.target.closest('[data-fo]'),z=e.target.closest('[data-sz]'),k=e.target.closest('[data-ik]');if(f)st.font=f.dataset.fo;else if(z)st.ts=z.dataset.sz;else if(k)st.ink=k.dataset.ik;else return;paint()};
+ $('#cx').onclick=()=>{sheetIn.onclick=null;closeSheet()};
+ $('#ok').onclick=()=>{const v=ta.value;sheetIn.onclick=null;closeSheet();change(()=>{it.text=v;it.font=st.font;it.ts=st.ts;it.ink=st.ink})};
 }
 function place(o){const n=card.items.length;return {id:uid(),x:50+((n*7)%20-10),y:45+((n*11)%20-10),r:Math.round(Math.random()*12-6),z:topZ(),...o}}
 $('#addNote').onclick=()=>{
@@ -456,9 +514,10 @@ $('#addNote').onclick=()=>{
  change(()=>{card.items.push(it);sel=it.id});editText(it);
 };
 $('#addSticker').onclick=()=>{
- sheetIn.innerHTML=`<h3>Pick a sticker</h3><div class="stks">${STICKERS.map(k=>`<button data-k="${k}" aria-label="${k}">${stkImg(k)}</button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
+ sheetIn.innerHTML=`<h3>Stickers & tape</h3><p class="subh">washi tape</p><div class="tapes">${TAPES.map(([pt,c],i)=>`<button data-t="${i}" aria-label="${pt} washi tape"><div class="tp" style="background:${tapeBg(pt,c)}"></div></button>`).join('')}</div><p class="subh">stickers</p><div class="stks">${STICKERS.map(k=>`<button data-k="${k}" aria-label="${k}">${stkImg(k)}</button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
  sheet.hidden=false;
  $('#cx').onclick=closeSheet;
+ sheetIn.querySelector('.tapes').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;closeSheet();const [pt,c]=TAPES[+b.dataset.t];const it=place({type:'tape',w:34,pat:pt,color:c,r:Math.round(Math.random()*30-15)});change(()=>{card.items.push(it);sel=it.id})};
  sheetIn.querySelector('.stks').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;closeSheet();const it=place({type:'sticker',w:24,kind:b.dataset.k});change(()=>{card.items.push(it);sel=it.id})};
 };
 function photoSheet(it){
@@ -509,7 +568,7 @@ $('#styles').onclick=e=>{const b=e.target.closest('[data-s]');if(b)change(()=>ca
 $('#papers').onclick=e=>{const b=e.target.closest('[data-p]');if(b)change(()=>card.paper=b.dataset.p)};
 for(const k of['to','from'])$('#'+k).addEventListener('input',e=>{card[k]=e.target.value;saveDraft()});
 $('#undo').onclick=()=>{if(!hist.length)return;card=JSON.parse(hist.pop());sel=null;render()};
-$('#clear').onclick=()=>{if(card.items.length)change(()=>{card.items=[];sel=null});toast('Cleared. Undo brings it back.')};
+$('#clear').onclick=()=>{if(card.items.length||(card.ink||[]).length)change(()=>{card.items=[];card.ink=[];sel=null});toast('Cleared. Undo brings it back.')};
 $('#startFresh').onclick=()=>change(()=>{card=blank();sel=null});
 
 const envSVG=(fill='#fff8ec')=>`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="141" height="96" rx="4" fill="${fill}" stroke="#1f1d1a" stroke-width="2.6"/><path d="M2 40l70 32 71-32" fill="none" stroke="#1f1d1a" stroke-width="2" opacity=".35"/></svg>`;
@@ -518,7 +577,8 @@ const flap=`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="t
 const wax=`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3c6 4 10 1 14 6s9 6 9 12-3 9-1 15-4 10-9 12-7 7-13 7-10-6-15-8-8-8-8-14 3-8 1-13 4-10 9-11 7-6 13-6z" fill="#e04b6b" stroke="#1f1d1a" stroke-width="2"/><path d="M30 42c-9-6-12-11-10-15s7-3 10 1c3-4 8-5 10-1s-1 9-10 15z" fill="#fff"/></svg>`;
 
 $('#sealBtn').onclick=async()=>{
- if(!card.items.length){toast('Add something to the card first.');return}
+ if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}
+ drawing=false;
  const entry={id:uid(),to:card.to.trim(),from:card.from.trim(),created:new Date().toISOString(),card:{...card,sample:false}};
  box.unshift(entry);
  if(!(await persist(K.box,box))){box.shift();toast('Your phone’s storage for this app is full. Delete an old postcard or use fewer photos.');return}
@@ -549,7 +609,7 @@ function openCard(i){
  ov.innerHTML=`<div class="reader"><p class="from"><span>to ${esc(p.to||'someone special')}, from ${esc(p.from||'you')}</span><small>${fmt(p.created)}</small></p>
  <div class="env opening" id="oe" role="button" aria-label="Open postcard"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[p.card.paper]||PAPER.white}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:''}"></b><i style="${nt?`background:${esc(nt.color)}`:''}"></i></div><div class="front">${pocket}</div><div class="wax">${wax}</div></div>
  <p class="tapskip" id="skip">Tap to skip</p>
- <div id="rbody" hidden><div class="board" id="rb"></div><div class="rbtns"><button class="pri" id="rClose">Back to mailbox</button><button id="rCopy">Edit a copy</button><button class="del" id="rDel">Delete</button></div></div></div>`;
+ <div id="rbody" hidden><div class="board" id="rb"></div><div class="rbtns"><button class="pri" id="rClose">Back to mailbox</button><button id="rCopy">Edit a copy</button><button id="rSave">Save image</button><button class="del" id="rDel">Delete</button></div></div></div>`;
  paintBoard($('#rb'),p.card,false);
  ov.hidden=false;
  let shown=false,t1,t2;
@@ -558,6 +618,7 @@ function openCard(i){
  if(reduce)reveal();
  else{t1=setTimeout(()=>$('#oe')?.classList.add('out'),1750);t2=setTimeout(reveal,2100);$('#oe').onclick=reveal;$('#skip').onclick=reveal}
  $('#rClose').onclick=()=>{ov.hidden=true;ov.innerHTML=''};
+ $('#rSave').onclick=()=>exportCard(p.card,p.to);
  $('#rCopy').onclick=()=>{const p2=snap();card=JSON.parse(JSON.stringify(p.card));card.items.forEach(x=>x.id=uid());card.sample=false;hist.push(p2);sel=null;ov.hidden=true;ov.innerHTML='';location.hash='write';render()};
  const d=$('#rDel');
  d.onclick=()=>{
@@ -574,6 +635,77 @@ function route(){
  if(v==='box')renderBox();
 }
 addEventListener('hashchange',route);
+// ---------- save card as image ----------
+const imgCache=new Map();
+const loadImg=src=>{if(!imgCache.has(src))imgCache.set(src,new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src}));return imgCache.get(src)};
+function wrap(ctx,text,maxW){const out=[];for(const para of String(text||'').split('\n')){let line='';for(const w of para.split(/(\s+)/)){const t=line+w;if(ctx.measureText(t).width>maxW&&line.trim()){out.push(line.trimEnd());line=w.trimStart()}else line=t}
+ while(ctx.measureText(line).width>maxW&&line.length>1){let k=line.length;while(k>1&&ctx.measureText(line.slice(0,k)).width>maxW)k--;out.push(line.slice(0,k));line=line.slice(k)}out.push(line)}return out}
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+async function cardToCanvas(c,W=1080){
+ const H=Math.round(W*1.25),cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d'),u=W/100,px=W/360;
+ try{await Promise.all(["Patrick Hand","Caveat","Gaegu","Permanent Marker"].map(f=>document.fonts.load(`40px '${f}'`)))}catch(e){}
+ ctx.fillStyle=PAPER[c.paper]||PAPER.white;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='rgba(70,95,160,.22)';ctx.lineWidth=1.5*px;
+ if(c.style==='lines'){for(let y=6*u;y<H;y+=6*u){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
+ if(c.style==='grid'){ctx.strokeStyle='rgba(70,95,160,.16)';for(let y=0;y<H;y+=6*u){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}for(let x=0;x<W;x+=6*u){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}}
+ if(c.style==='dots'){ctx.fillStyle='rgba(70,95,160,.35)';for(let y=2.5*u;y<H;y+=5*u)for(let x=2.5*u;x<W;x+=5*u){ctx.beginPath();ctx.arc(x,y,1.5*px,0,7);ctx.fill()}}
+ ctx.strokeStyle='rgba(31,29,26,.18)';ctx.lineWidth=2*px;rrect(ctx,3*u,3*u,W-6*u,H-6*u,4*px);ctx.stroke();
+ for(const it of [...c.items].sort((a,b)=>a.z-b.z)){
+  const w=it.w*u,fs=it.w*.1*u;
+  ctx.save();ctx.translate(it.x/100*W,it.y/100*H);ctx.rotate((it.r||0)*Math.PI/180);
+  try{
+  if(it.type==='note'){
+   const f=noteFont(it),tfs=fs*f[2]*(TSZ[it.ts]||TSZ.m)[1],lh=1.45*tfs;
+   ctx.font=`${tfs}px ${f[1]},cursive`;const lines=it.text?wrap(ctx,it.text,w-2.2*fs):[];
+   const h=Math.max(5.4*fs,2.9*fs+lines.length*lh),x=-w/2,y=-h/2;
+   ctx.fillStyle='rgba(0,0,0,.13)';rrect(ctx,x+.2*fs,y+.3*fs,w,h,.15*fs);ctx.fill();
+   ctx.fillStyle=it.color;rrect(ctx,x,y,w,h,.15*fs);ctx.fill();
+   ctx.strokeStyle='rgba(31,29,26,.14)';ctx.lineWidth=px;for(let ly=y+1.1*fs+1.45*fs;ly<y+h;ly+=1.45*fs){ctx.beginPath();ctx.moveTo(x,ly);ctx.lineTo(x+w,ly);ctx.stroke()}
+   ctx.fillStyle=it.ink||INKS[0];ctx.textBaseline='alphabetic';lines.forEach((l,i)=>ctx.fillText(l,x+1.1*fs,y+1.5*fs+i*lh+lh*.74));
+   ctx.save();ctx.translate(0,y);ctx.rotate(-3*Math.PI/180);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(-1.7*fs,-.45*fs,3.4*fs,1.05*fs);ctx.restore();
+  }else if(it.type==='photo'){
+   const pad=.55*fs,iw=w-2*pad;ctx.font=`${fs}px 'Patrick Hand',cursive`;const cl=it.caption?wrap(ctx,it.caption,iw-.2*fs):[];
+   const capH=Math.max(2.3*fs,cl.length*1.3*fs+.95*fs),h=pad+iw+capH,x=-w/2,y=-h/2;
+   ctx.fillStyle='rgba(0,0,0,.14)';ctx.fillRect(x+.25*fs,y+.4*fs,w,h);ctx.fillStyle='#fff';ctx.fillRect(x,y,w,h);
+   const im=await loadImg(it.src),nw=im.naturalWidth,nh=im.naturalHeight,sc=Math.max(iw/nw,iw/nh),dw=nw*sc,dh=nh*sc,pxp=(it.px??50)/100,pyp=(it.py??50)/100,z=it.zoom||1;
+   const ox=(iw-dw)*pxp,oy=(iw-dh)*pyp,fx=iw*pxp,fy=iw*pyp;
+   ctx.save();ctx.beginPath();ctx.rect(x+pad,y+pad,iw,iw);ctx.clip();ctx.fillStyle='#ddd';ctx.fillRect(x+pad,y+pad,iw,iw);
+   ctx.filter=fcss(it.filter).replace(/blur\(([\d.]+)px\)/,(m,n)=>`blur(${n*px}px)`);
+   ctx.drawImage(im,x+pad+fx+(ox-fx)*z,y+pad+fy+(oy-fy)*z,dw*z,dh*z);ctx.restore();
+   ctx.fillStyle='#1f1d1a';cl.forEach((l,i)=>ctx.fillText(l,x+pad+.1*fs,y+pad+iw+.45*fs+i*1.3*fs+fs*.98));
+  }else if(it.type==='tape'){
+   const h=w/4.5,x=-w/2,y=-h/2;ctx.globalAlpha=.88;ctx.beginPath();
+   const j=.03*w;ctx.moveTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w-j,y+h*.25);ctx.lineTo(x+w,y+h*.5);ctx.lineTo(x+w-j,y+h*.75);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x+j,y+h*.75);ctx.lineTo(x,y+h*.5);ctx.lineTo(x+j,y+h*.25);ctx.closePath();
+   ctx.fillStyle=it.color;ctx.fill();ctx.save();ctx.clip();ctx.fillStyle='rgba(255,255,255,.55)';ctx.strokeStyle='rgba(255,255,255,.7)';const e=fs;
+   if(it.pat==='stripe'){ctx.lineWidth=.42*e;for(let k=-h;k<w+h;k+=1.7*e){ctx.beginPath();ctx.moveTo(x+k,y+h);ctx.lineTo(x+k+h,y);ctx.stroke()}}
+   if(it.pat==='dots'){ctx.fillStyle='rgba(255,255,255,.85)';for(let yy=y+.5*e;yy<y+h;yy+=e)for(let xx=x+.5*e;xx<x+w;xx+=e){ctx.beginPath();ctx.arc(xx,yy,.22*e,0,7);ctx.fill()}}
+   if(it.pat==='grid'){ctx.lineWidth=px;for(let xx=x;xx<x+w;xx+=.8*e){ctx.beginPath();ctx.moveTo(xx,y);ctx.lineTo(xx,y+h);ctx.stroke()}for(let yy=y;yy<y+h;yy+=.8*e){ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+w,yy);ctx.stroke()}}
+   ctx.restore();
+  }else{
+   const im=await loadImg(`stickers/${stkKey(it.kind)}.webp`),h=w*im.naturalHeight/im.naturalWidth;ctx.drawImage(im,-w/2,-h/2,w,h);
+  }}catch(e){}
+  ctx.restore();
+ }
+ ctx.lineCap='round';ctx.lineJoin='round';
+ for(const k of c.ink||[]){ctx.strokeStyle=k.c;ctx.lineWidth=k.s*u;const P=k.p.map(([x,y])=>[x*u,y/100*H]);ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);
+  if(P.length<3){const L=P[P.length-1];ctx.lineTo(L[0]+.01,L[1])}else{for(let i=1;i<P.length-1;i++)ctx.quadraticCurveTo(P[i][0],P[i][1],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);const L=P[P.length-1];ctx.lineTo(L[0],L[1])}ctx.stroke()}
+ return cv;
+}
+async function exportCard(c,to){
+ toast('Making your image…');
+ let cv;try{cv=await cardToCanvas(c)}catch(e){toast('Couldn’t make the image.');return}
+ let blob;try{blob=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(),'image/png'))}catch(e){toast('Couldn’t make the image.');return}
+ const name=`postcard${to?'-'+String(to).replace(/[^\w-]+/g,'').slice(0,20):''}.png`,url=URL.createObjectURL(blob);
+ let file=null;try{file=new File([blob],name,{type:'image/png'})}catch(e){}
+ const canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
+ const ov=$('#readOv'),wasOpen=!ov.hidden;
+ sheetIn.innerHTML=`<h3>Your postcard image</h3><img class="expimg" src="${url}" alt="Postcard image"><p class="hint2">Press and hold the image to save it to your phone.</p><div class="sb">${canShare?'<button id="shr">Share</button>':''}<a href="${url}" download="${name}" id="dl">Download</a><button class="pri" id="cx">Done</button></div>`;
+ sheet.hidden=false;if(wasOpen)sheet.style.zIndex=80;
+ onSheetClose=()=>{sheet.style.zIndex='';setTimeout(()=>URL.revokeObjectURL(url),60000)};
+ $('#cx').onclick=closeSheet;
+ if(canShare)$('#shr').onclick=()=>navigator.share({files:[file],title:'A postcard for you'}).catch(()=>{});
+}
+$('#saveImg').onclick=()=>{if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}exportCard(card,card.to)};
 render();route();
 Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
  if(d&&!hist.length&&card.sample){card=d;render()}
