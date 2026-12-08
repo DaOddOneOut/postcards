@@ -177,6 +177,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .stamp img{width:100%;height:100%;object-fit:cover;display:block}
 .stamp img.fit{object-fit:contain;padding:2px}
 .toline{position:absolute;left:12%;bottom:16%;right:12%;font:clamp(15px,4.4vw,20px)/1.1 'Patrick Hand',cursive;color:#1f1d1a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tag{display:inline-block;font:800 11px Nunito,sans-serif;background:#ffd447;color:#1f1d1a;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.tag.in{background:#fff;color:#1f2f8a}
+.linkbox{width:100%;min-height:46px;border:2px dashed var(--line);border-radius:12px;padding:0 12px;font-size:15px;background:transparent}
 .envbtn small{display:block;font-size:13px;margin-top:8px;color:rgba(255,255,255,.85)}
 .nobox{text-align:center;padding:40px 16px;background:var(--bg2);border-radius:18px}
 .nobox img{width:110px;height:auto}
@@ -185,7 +188,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 </style>
 <main id="vBox" hidden>
   <h2 class="boxhead">Your mailbox</h2>
-  <p class="boxsub">Saved on this phone for now. Sending to friends comes in Stage 2.</p>
+  <p class="boxsub">Open a postcard and tap Send to get a link for a friend. Cards friends send you land here.</p>
   <div id="boxList"></div>
 </main>
 </div>
@@ -587,7 +590,7 @@ $('#sealBtn').onclick=async()=>{
  ov.hidden=false;
  requestAnimationFrame(()=>ov.firstElementChild.classList.add('play'));
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
- setTimeout(()=>{ov.hidden=true;ov.innerHTML='';hist=[];card=blank(card);sel=null;render();location.hash='mailbox'},reduce?900:2700);
+ setTimeout(()=>{ov.hidden=true;ov.innerHTML='';hist=[];card=blank(card);sel=null;render();location.hash='mailbox';setTimeout(()=>sendSheet(entry,true),250)},reduce?900:2700);
 };
 
 const fmt=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
@@ -598,7 +601,7 @@ function renderBox(){
  L.innerHTML='<div class="grid">'+box.map((p,i)=>{
   const ph=p.card.items.find(x=>x.type==='photo'),sk=p.card.items.find(x=>x.type==='sticker');
   const st=ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
-  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${envSVG()}<div class="stamp">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
+  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${envSVG()}<div class="stamp">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>${p.received?'<b class="tag in">received</b>':p.sentId?'<b class="tag">sent</b>':''}from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
  }).join('')+'</div>';
 }
 $('#boxList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openCard(+b.dataset.i)});
@@ -609,7 +612,7 @@ function openCard(i){
  ov.innerHTML=`<div class="reader"><p class="from"><span>to ${esc(p.to||'someone special')}, from ${esc(p.from||'you')}</span><small>${fmt(p.created)}</small></p>
  <div class="env opening" id="oe" role="button" aria-label="Open postcard"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[p.card.paper]||PAPER.white}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:''}"></b><i style="${nt?`background:${esc(nt.color)}`:''}"></i></div><div class="front">${pocket}</div><div class="wax">${wax}</div></div>
  <p class="tapskip" id="skip">Tap to skip</p>
- <div id="rbody" hidden><div class="board" id="rb"></div><div class="rbtns"><button class="pri" id="rClose">Back to mailbox</button><button id="rCopy">Edit a copy</button><button id="rSave">Save image</button><button class="del" id="rDel">Delete</button></div></div></div>`;
+ <div id="rbody" hidden><div class="board" id="rb"></div><div class="rbtns">${p.received?'<button class="pri" id="rBack">Write back</button>':`<button class="pri" id="rSend">${p.sentId?'Send link':'Send to a friend'}</button>`}<button id="rClose">Back to mailbox</button><button id="rCopy">Edit a copy</button><button id="rSave">Save image</button><button class="del" id="rDel">Delete</button></div></div></div>`;
  paintBoard($('#rb'),p.card,false);
  ov.hidden=false;
  let shown=false,t1,t2;
@@ -619,22 +622,95 @@ function openCard(i){
  else{t1=setTimeout(()=>$('#oe')?.classList.add('out'),1750);t2=setTimeout(reveal,2100);$('#oe').onclick=reveal;$('#skip').onclick=reveal}
  $('#rClose').onclick=()=>{ov.hidden=true;ov.innerHTML=''};
  $('#rSave').onclick=()=>exportCard(p.card,p.to);
+ if($('#rSend'))$('#rSend').onclick=()=>sendSheet(p,false);
+ if($('#rBack'))$('#rBack').onclick=()=>{const p2=snap();card=blank(card);card.to=p.from||'';card.from=p.to||card.from;hist.push(p2);sel=null;ov.hidden=true;ov.innerHTML='';location.hash='write';render();toast('Write your reply, then seal it.')};
  $('#rCopy').onclick=()=>{const p2=snap();card=JSON.parse(JSON.stringify(p.card));card.items.forEach(x=>x.id=uid());card.sample=false;hist.push(p2);sel=null;ov.hidden=true;ov.innerHTML='';location.hash='write';render()};
  const d=$('#rDel');
  d.onclick=()=>{
-  if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent='Tap again to delete';return}
-  box.splice(i,1);persist(K.box,box);ov.hidden=true;ov.innerHTML='';renderBox();toast('Postcard deleted.');
+  if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent=p.sentId?'Tap again to delete and unsend':'Tap again to delete';return}
+  if(p.sentId)unsend(p);box.splice(i,1);persist(K.box,box);ov.hidden=true;ov.innerHTML='';renderBox();toast('Postcard deleted.');
  };
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)closeSheet();else if(!$('#readOv').hidden)$('#rClose').click()}});
 
 function route(){
+ const m=location.hash.match(/^#open-([a-z0-9]{10,40})$/);
+ if(m){receive(m[1]);return}
  const v=location.hash==='#mailbox'?'box':'write';
  $('#vWrite').hidden=v!=='write';$('#vBox').hidden=v!=='box';
  $('#tWrite').classList.toggle('on',v==='write');$('#tBox').classList.toggle('on',v==='box');
  if(v==='box')renderBox();
 }
 addEventListener('hashchange',route);
+// ---------- Stage 2: send by link (Firebase, free Spark plan) ----------
+const FBV='13.4.0',FBU=`https://www.gstatic.com/firebasejs/${FBV}/`;
+const inPreview=/claude\.(ai|site)|claudeusercontent/.test(location.hostname);
+let fbP=null;
+function cloud(){
+ if(fbP)return fbP;
+ fbP=(async()=>{
+  if(inPreview)throw new Error('preview');
+  const cfg=(await import('./firebase-config.js')).default;
+  if(!cfg||!cfg.apiKey)throw new Error('nocfg');
+  const [A,U,F]=await Promise.all([import(FBU+'firebase-app.js'),import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore-lite.js')]);
+  const app=A.initializeApp(cfg),auth=U.getAuth(app);
+  await auth.authStateReady();
+  if(!auth.currentUser)await U.signInAnonymously(auth);
+  return{db:F.getFirestore(app),uid:auth.currentUser.uid,F};
+ })();
+ fbP.catch(()=>{fbP=null});
+ return fbP;
+}
+const cloudMsg=e=>e&&e.message==='preview'?'Sending works in the installed app (daoddoneout.github.io/postcards), not in this preview.':e&&e.message==='nocfg'?'Sending isn’t switched on yet. Finish the Firebase setup first.':!navigator.onLine?'You’re offline. Connect to the internet and try again.':'Couldn’t reach the mailbox server. Try again in a moment.';
+const newId=()=>{const a=new Uint8Array(15);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('')};
+const linkFor=id=>location.origin+location.pathname.replace(/index\.html$/,'')+'#open-'+id;
+async function shrinkPhotos(c,max,q){
+ const out=JSON.parse(JSON.stringify(c));
+ for(const it of out.items)if(it.type==='photo'){try{const im=await loadImg(it.src),s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*s);cv.height=Math.round(im.naturalHeight*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);it.src=cv.toDataURL('image/jpeg',q)}catch(e){}}
+ return out;
+}
+async function packCard(c){
+ let s=JSON.stringify(c);
+ for(const [m,q] of [[720,.72],[560,.66],[420,.6],[320,.55]]){if(s.length<900000)return s;s=JSON.stringify(await shrinkPhotos(c,m,q))}
+ if(s.length<900000)return s;
+ throw new Error('toobig');
+}
+async function sendEntry(p){
+ if(p.sentId)return linkFor(p.sentId);
+ const {db,uid,F}=await cloud();
+ const id=newId(),body=await packCard({...p.card,sample:false});
+ await F.setDoc(F.doc(db,'postcards',id),{card:body,to:String(p.to||'').slice(0,40),from:String(p.from||'').slice(0,40),created:p.created,owner:uid,v:1,at:F.serverTimestamp()});
+ p.sentId=id;await persist(K.box,box);
+ return linkFor(id);
+}
+function sendSheet(p,fresh){
+ sheetIn.innerHTML=`<h3>${fresh?'Sealed! Send it now?':'Send this postcard'}</h3><p class="hint2" style="text-align:left;font-size:15px">You’ll get a link to text or DM${p.to?' to '+esc(p.to):''}. When they open it, the envelope opens on their phone and the card lands in their mailbox.</p><div id="sendBody"><button class="wide" id="mk" style="background:var(--seal);color:#fff;border-color:var(--seal)">Get send link</button></div><div class="sb"><button id="cx">${fresh?'Later':'Close'}</button></div>`;
+ sheet.hidden=false;sheet.style.zIndex=80;onSheetClose=()=>{sheet.style.zIndex=''};
+ $('#cx').onclick=closeSheet;
+ const mk=$('#mk');
+ const show=url=>{const canShare=!!navigator.share;$('#sendBody').innerHTML=`<input class="linkbox" id="lnk" readonly value="${esc(url)}" aria-label="Send link"><div class="grp" style="margin:10px 0">${canShare?'<button class="wide" id="shr" style="flex:1;margin:0">Share</button>':''}<button class="wide" id="cp" style="flex:1;margin:0">Copy link</button></div>`;
+  if(canShare)$('#shr').onclick=()=>navigator.share({title:'A postcard for you',text:`${p.from||'Someone'} sent you a postcard ✉️`,url}).catch(()=>{});
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied. Paste it in a text or DM.')}catch(e){$('#lnk').select();toast('Select the link and copy it.')}};
+  $('#cx').textContent='Done';renderBox()};
+ if(p.sentId){show(linkFor(p.sentId));return}
+ mk.onclick=async()=>{mk.disabled=true;mk.textContent='Sending…';
+  try{show(await sendEntry(p))}catch(e){mk.disabled=false;mk.textContent='Try again';toast(e.message==='toobig'?'This card is too big to send. Try fewer photos.':cloudMsg(e))}};
+}
+async function receive(id){
+ const have=box.findIndex(b=>b.cloudId===id);
+ if(have>=0){location.hash='mailbox';openCard(have);return}
+ toast('Opening your postcard…');
+ try{
+  const {db,F}=await cloud();
+  const snapD=await F.getDoc(F.doc(db,'postcards',id));
+  if(!snapD.exists()){toast('This postcard was unsent or the link is wrong.');location.hash='mailbox';return}
+  const d=snapD.data(),entry={id:uid(),to:d.to||'',from:d.from||'',created:d.created||new Date().toISOString(),card:JSON.parse(d.card),received:true,cloudId:id};
+  box.unshift(entry);await persist(K.box,box);
+  location.hash='mailbox';openCard(0);
+ }catch(e){toast(cloudMsg(e));location.hash='mailbox'}
+}
+async function unsend(p){try{const {db,F}=await cloud();await F.deleteDoc(F.doc(db,'postcards',p.sentId))}catch(e){}}
+
 // ---------- save card as image ----------
 const imgCache=new Map();
 const loadImg=src=>{if(!imgCache.has(src))imgCache.set(src,new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src}));return imgCache.get(src)};

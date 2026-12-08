@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One document per sent postcard. The random ID in the link is the key:
+    // anyone with the link can open that one card, nobody can list them.
+    match /postcards/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['card', 'to', 'from', 'created', 'owner', 'v', 'at'])
+        && request.resource.data.card is string
+        && request.resource.data.card.size() < 950000
+        && request.resource.data.to is string && request.resource.data.to.size() <= 40
+        && request.resource.data.from is string && request.resource.data.from.size() <= 40;
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

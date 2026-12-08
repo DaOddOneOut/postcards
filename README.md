@@ -15,7 +15,12 @@ A hand-drawn postcard maker by RT.Animation. Decorate a paper card with polaroid
 - Seal animation, mailbox, envelope-opening animation
 - Installable on Android and iPhone (Add to Home Screen), works offline
 
-Everything is saved on the device for now (IndexedDB). Sending to friends is Stage 2.
+## Stage 2: send by link
+Seal a card, tap **Get send link**, and text/DM the link. Opening it plays the envelope animation and saves the card to the recipient's mailbox. No accounts needed.
+
+Runs on Firebase's free Spark plan: Anonymous Auth + Cloud Firestore (photos are compressed and stored inside the card document, so no Cloud Storage or billing). Setup:
+1. Paste the web app config into `firebase-config.js`.
+2. Publish `firestore.rules` in the Firestore console.
 
 ## Run locally
 Open `index.html` in a browser, or serve the folder: `npx serve .`
