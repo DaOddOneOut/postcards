@@ -1,3 +1,10 @@
-// Paste your Firebase web app config here (Project settings > Your apps > Web).
+// Firebase web app config for the "postcards" project.
 // These values are safe to publish: access is controlled by firestore.rules.
-export default null;
+export default {
+  apiKey: "AIzaSyDsLHD4eovV5rY5SZkgmfyFXv8YjMxh6u8",
+  authDomain: "postcards-edb9e.firebaseapp.com",
+  projectId: "postcards-edb9e",
+  storageBucket: "postcards-edb9e.firebasestorage.app",
+  messagingSenderId: "134976312999",
+  appId: "1:134976312999:web:4c167121f0dc71b93dad82"
+};
