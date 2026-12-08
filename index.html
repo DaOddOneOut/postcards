@@ -98,7 +98,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ctl .lab{font:700 17px Gaegu,cursive}
 .hint2{font-size:13px;color:var(--soft);text-align:center;margin:0 0 10px}
 .wide{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:transparent;font-weight:800;margin-bottom:10px}
-.sticker>svg{display:block;width:100%;height:auto;filter:url(#rough);pointer-events:none}
+.sticker>img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
 .sticker svg *{stroke-linejoin:round;stroke-linecap:round}
 </style>
 <main id="vWrite">
@@ -157,11 +157,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .envbtn:hover .e{transform:rotate(0) translateY(-3px)}
 .envbtn svg{width:100%;height:100%;display:block;filter:url(#rough)}
 .stamp{position:absolute;right:7%;top:9%;width:24%;aspect-ratio:.82;background:#fff;padding:3px;outline:2px dashed #fff;outline-offset:-1px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.stamp img,.stamp svg{width:100%;height:100%;object-fit:cover;display:block;filter:none}
+.stamp img{width:100%;height:100%;object-fit:cover;display:block}
+.stamp img.fit{object-fit:contain;padding:2px}
 .toline{position:absolute;left:12%;bottom:16%;right:12%;font:clamp(15px,4.4vw,20px)/1.1 'Patrick Hand',cursive;color:#1f1d1a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .envbtn small{display:block;font-size:13px;margin-top:8px;color:rgba(255,255,255,.85)}
 .nobox{text-align:center;padding:40px 16px;background:var(--bg2);border-radius:18px}
-.nobox svg{width:110px;filter:url(#rough)}
+.nobox img{width:110px;height:auto}
 .nobox p{font:22px/1.3 'Patrick Hand',cursive;margin:10px 0 16px}
 .go{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:14px;background:#ffd447;color:#1f1d1a;font:700 20px Gaegu,cursive;text-decoration:none}
 </style>
@@ -220,10 +221,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .sheet .sb{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .sheet .sb button{min-height:46px;border-radius:12px;padding:0 18px;font-weight:800;border:2px solid var(--line);background:transparent}
 .sheet .sb .pri{background:var(--ink);color:var(--tray)}
-.stks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.stks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .stks button{aspect-ratio:1;border:2px solid transparent;border-radius:14px;background:color-mix(in srgb,var(--line) 7%,transparent);padding:8px}
 .stks button:hover{border-color:var(--line)}
-.stks svg{width:100%;height:100%;filter:url(#rough)}
+.stks{max-height:52dvh;overflow-y:auto}
+.stks img{width:100%;height:100%;object-fit:contain;display:block}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1d1a;color:#fff;padding:12px 18px;border-radius:14px;z-index:70;font-weight:700;font-size:15px;max-width:90vw;text-align:center}
 </style>
 <div class="ov" id="sealOv" hidden></div>
@@ -252,18 +254,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Math.random().toString(36).slice(2,9);
 const ink='stroke="#1f1d1a" stroke-width="3.4"';
 const S=b=>`<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
-const STK={
- heart:S(`<path d="M50 84C20 62 10 44 18 30s26-12 32 2c6-14 24-16 32-2s-2 32-32 54z" fill="#ef5b7a" ${ink}/><path d="M28 34c2-5 7-7 11-6" fill="none" stroke="#fff" stroke-width="4"/>`),
- star:S(`<path d="M50 10l11 25 27 3-20 18 6 27-24-14-24 14 6-27-20-18 27-3z" fill="#ffd447" ${ink}/>`),
- flower:S(`<g fill="#f7a8c4" ${ink}><circle cx="50" cy="27" r="15"/><circle cx="72" cy="44" r="15"/><circle cx="63" cy="70" r="15"/><circle cx="37" cy="70" r="15"/><circle cx="28" cy="44" r="15"/></g><circle cx="50" cy="51" r="11" fill="#ffd447" ${ink}/>`),
- sun:S(`<g ${ink}><path d="M50 6v13M50 81v13M6 50h13M81 50h13M19 19l9 9M72 72l9 9M81 19l-9 9M28 72l-9 9"/></g><circle cx="50" cy="50" r="22" fill="#ffcf3f" ${ink}/><path d="M42 47v2M58 47v2M42 57c5 5 11 5 16 0" fill="none" ${ink}/>`),
- stamp:S(`<rect x="14" y="10" width="72" height="80" fill="#fff" stroke="#1f1d1a" stroke-width="3.4" stroke-dasharray="1 7"/><rect x="23" y="19" width="54" height="50" fill="#9fd3f0" ${ink}/><path d="M23 60l16-18 12 12 9-8 17 16v7H23z" fill="#6cc08b" ${ink}/><circle cx="63" cy="32" r="6" fill="#ffd447" ${ink}/><path d="M28 80h30" ${ink}/>`),
- mailbox:S(`<path d="M47 60v34" ${ink}/><path d="M22 34a14 14 0 0 1 28 0v28H22z" fill="#4a7be8" ${ink}/><path d="M36 20h36a14 14 0 0 1 14 14v28H50" fill="#6e96f0" ${ink}/><path d="M66 50V24h12v8h-8" fill="#ef5b7a" ${ink}/><path d="M34 94h28" ${ink}/>`),
- coffee:S(`<path d="M22 42h48l-5 42H27z" fill="#fff" ${ink}/><path d="M70 50c12 0 12 18-2 18" fill="none" ${ink}/><ellipse cx="46" cy="42" rx="24" ry="5" fill="#8a5a3b" ${ink}/><path d="M38 30c-4-6 4-8 0-15M52 30c-4-6 4-8 0-15" fill="none" ${ink}/>`),
- envelope:S(`<rect x="10" y="24" width="80" height="54" rx="3" fill="#fff" ${ink}/><path d="M10 26l40 28 40-28" fill="none" ${ink}/><path d="M50 70c-8-6-10-10-8-13s6-2 8 1c2-3 6-4 8-1s0 7-8 13z" fill="#ef5b7a" stroke="#1f1d1a" stroke-width="2.4"/>`),
- sparkle:S(`<path d="M50 8c4 24 18 38 42 42-24 4-38 18-42 42-4-24-18-38-42-42 24-4 38-18 42-42z" fill="#8fc7ff" ${ink}/><path d="M78 12c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10z" fill="#ffd447" stroke="#1f1d1a" stroke-width="2.6"/>`),
- plane:S(`<path d="M8 48l82-30-22 66-18-22z" fill="#fff" ${ink}/><path d="M50 62l40-44M50 62l-4 22 12-12" fill="none" ${ink}/><path d="M10 80c10 4 18 2 24-6" fill="none" stroke="#1f1d1a" stroke-width="3" stroke-dasharray="2 7"/>`)
-};
+const STICKERS=['heart','star','hibiscus','sun','stamp','mailbox','coffee','envelope','sparkle','plane','island','camera','postmark','globe','gift','journal','guyana','cupcake','balloons','confetti'];
+const OLD={flower:'hibiscus'};
+const stkKey=k=>OLD[k]||(STICKERS.includes(k)?k:'heart');
+const stkImg=(k,c='')=>`<img src="stickers/${stkKey(k)}.webp" alt="${stkKey(k)} sticker" draggable="false"${c?` class="${c}"`:''}>`;
 const samplePhoto='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset=".6" stop-color="#ffd9a8"/></linearGradient></defs><rect width="300" height="300" fill="url(#s)"/><circle cx="200" cy="120" r="38" fill="#fff3c4"/><path d="M0 170l70-60 60 50 50-40 120 80v100H0z" fill="#5e7fd6"/><path d="M0 200c60-30 120-20 170 0s90 10 130-10v110H0z" fill="#3f5fbf"/><rect y="230" width="300" height="70" fill="#7fc6d8"/><path d="M120 250h50l-8 12h-34z" fill="#1f1d1a"/><path d="M144 250v-30l18 26z" fill="#fff"/></svg>`);
 const sample=()=>({to:'rach',from:'b',paper:'white',style:'lines',items:[
  {id:uid(),type:'photo',x:34,y:32,w:46,r:-6,z:1,src:samplePhoto,caption:'our spot, again'},
@@ -290,7 +284,7 @@ function itemHTML(it,ed){
  let inner='';
  if(it.type==='note')inner=`<div class="nb" style="background-color:${esc(it.color)}"><div class="nt">${esc(it.text)||(ed?'<span class="ph">tap, then Write</span>':'')}</div></div>`;
  else if(it.type==='photo')inner=`<figure class="pol"><div class="pf" style="aspect-ratio:${ar(it)}"><img src="${esc(it.src)}" alt="${esc(it.caption||'photo')}" style="${imgStyle(it)}"></div><figcaption>${esc(it.caption)}</figcaption></figure>`;
- else inner=STK[it.kind]||'';
+ else inner=stkImg(it.kind);
  return `<div class="it ${it.type}${it.locked?' locked':''}${ed&&sel===it.id?' sel':''}" data-id="${esc(it.id)}" style="${st}"${ed?' tabindex="0"':''}>${inner}${ed&&it.locked?`<span class="lk" aria-label="locked">${IC.lock}</span>`:''}</div>`;
 }
 function paintBoard(el,c,ed){
@@ -462,10 +456,10 @@ $('#addNote').onclick=()=>{
  change(()=>{card.items.push(it);sel=it.id});editText(it);
 };
 $('#addSticker').onclick=()=>{
- sheetIn.innerHTML=`<h3>Pick a sticker</h3><div class="stks">${Object.keys(STK).map(k=>`<button data-k="${k}" aria-label="${k}">${STK[k]}</button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
+ sheetIn.innerHTML=`<h3>Pick a sticker</h3><div class="stks">${STICKERS.map(k=>`<button data-k="${k}" aria-label="${k}">${stkImg(k)}</button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
  sheet.hidden=false;
  $('#cx').onclick=closeSheet;
- sheetIn.querySelector('.stks').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;closeSheet();const it=place({type:'sticker',w:20,kind:b.dataset.k});change(()=>{card.items.push(it);sel=it.id})};
+ sheetIn.querySelector('.stks').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;closeSheet();const it=place({type:'sticker',w:24,kind:b.dataset.k});change(()=>{card.items.push(it);sel=it.id})};
 };
 function photoSheet(it){
  const before=snap(),fk=it.filter||'none';
@@ -540,10 +534,10 @@ const fmt=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'nu
 function renderBox(){
  $('#boxCount').textContent=box.length;
  const L=$('#boxList');
- if(!box.length){L.innerHTML=`<div class="nobox">${STK.mailbox}<p>No postcards yet.<br>Seal your first one and it lands here.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
+ if(!box.length){L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
  L.innerHTML='<div class="grid">'+box.map((p,i)=>{
   const ph=p.card.items.find(x=>x.type==='photo'),sk=p.card.items.find(x=>x.type==='sticker');
-  const st=ph?`<img src="${esc(ph.src)}" alt="">`:(sk?STK[sk.kind]||'':STK.heart);
+  const st=ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
   return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${envSVG()}<div class="stamp">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
  }).join('')+'</div>';
 }
