@@ -650,7 +650,7 @@ function cloud(){
  if(fbP)return fbP;
  fbP=(async()=>{
   if(inPreview)throw new Error('preview');
-  const cfg=(await import('./firebase-config.js')).default;
+  const cfg=(await import('./firebase-config.js?v='+Date.now())).default;
   if(!cfg||!cfg.apiKey)throw new Error('nocfg');
   const [A,U,F]=await Promise.all([import(FBU+'firebase-app.js'),import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore-lite.js')]);
   const app=A.initializeApp(cfg),auth=U.getAuth(app);
@@ -661,7 +661,7 @@ function cloud(){
  fbP.catch(()=>{fbP=null});
  return fbP;
 }
-const cloudMsg=e=>e&&e.message==='preview'?'Sending works in the installed app (daoddoneout.github.io/postcards), not in this preview.':e&&e.message==='nocfg'?'Sending isn’t switched on yet. Finish the Firebase setup first.':!navigator.onLine?'You’re offline. Connect to the internet and try again.':'Couldn’t reach the mailbox server. Try again in a moment.';
+const cloudMsg=e=>e&&/operation-not-allowed|admin-restricted/.test(e.code||'')?'Anonymous sign-in is off. Turn it on in Firebase: Security, Authentication, Sign-in method, Anonymous.':e&&/permission-denied/.test(e.code||'')?'The database rules are blocking it. Publish the Postcards rules in Firestore.':e&&/not-found|failed-precondition/.test(e.code||'')?'The Firestore database hasn\u2019t been created yet.':e&&e.message==='preview'?'Sending works in the installed app (daoddoneout.github.io/postcards), not in this preview.':e&&e.message==='nocfg'?'Sending isn’t switched on yet. Finish the Firebase setup first.':!navigator.onLine?'You’re offline. Connect to the internet and try again.':'Couldn’t reach the mailbox server. Try again in a moment.';
 const newId=()=>{const a=new Uint8Array(15);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('')};
 const linkFor=id=>location.origin+location.pathname.replace(/index\.html$/,'')+'#open-'+id;
 async function shrinkPhotos(c,max,q){
@@ -694,7 +694,8 @@ function sendSheet(p,fresh){
   $('#cx').textContent='Done';renderBox()};
  if(p.sentId){show(linkFor(p.sentId));return}
  mk.onclick=async()=>{mk.disabled=true;mk.textContent='Sending…';
-  try{show(await sendEntry(p))}catch(e){mk.disabled=false;mk.textContent='Try again';toast(e.message==='toobig'?'This card is too big to send. Try fewer photos.':cloudMsg(e))}};
+  try{show(await sendEntry(p))}catch(e){console.error(e);mk.disabled=false;mk.textContent='Try again';const m=e.message==='toobig'?'This card is too big to send. Try fewer photos.':cloudMsg(e);toast(m);
+   let det=$('#sendErr');if(!det){det=document.createElement('p');det.id='sendErr';det.className='hint2';det.style.cssText='text-align:left;color:var(--seal);font-size:14px';mk.after(det)}det.textContent=m+(e.code?' (error: '+e.code+')':(e.message&&!['preview','nocfg','toobig'].includes(e.message)?' ('+e.message.slice(0,120)+')':''))}};
 }
 async function receive(id){
  const have=box.findIndex(b=>b.cloudId===id);
