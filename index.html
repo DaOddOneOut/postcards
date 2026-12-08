@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Postcards</title>
+<meta name="claude:search" content="A hand-drawn postcard maker web app. You decorate a paper card with sticky notes, polaroid photos and doodle stickers, drag and rotate them, pick a paper style, then seal it in an envelope that lands in your mailbox. It looks like a scrapbook or stationery set on a cobalt-blue desk, similar to a digital letter or scrapbooking app.">
+<meta name="theme-color" content="#2f50dc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Postcards">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, tender, handmade — a friend's letter, not a SaaS tool.
+   IDEA: a stationery kit on a desk: paper card, sticky notes, polaroids, stickers, envelope.
+   PICTURE: the postcard itself, big, at the top — you build it directly.
+   COLOUR and TYPE: cobalt desk, warm paper, pastel notes, cherry seal; Gaegu titles, Patrick Hand writing, Nunito controls.
+   LAYOUT: one phone-width column: header, to/from, card, tools, seal button. */
+:root{color-scheme:light dark;--bg:light-dark(#2f50dc,#0f1847);--bg2:light-dark(#2643c4,#0b1338);--on:#fff;--paper:#fffdf7;--tray:light-dark(#fffdf7,#1a2458);--ink:light-dark(#1f1d1a,#f3f1ec);--card-ink:#1f1d1a;--soft:light-dark(#6b6660,#b9bdd6);--line:light-dark(#1f1d1a,#c9cde6);--seal:#e04b6b;--focus:#ffd447}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px 48px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></svg>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px}
+.logo{font:700 40px/1 Gaegu,cursive;letter-spacing:.5px;margin:0;color:#fff;text-shadow:3px 3px 0 var(--bg2)}
+.logo span{color:#ffd447}
+.tabs{display:flex;background:var(--bg2);border-radius:999px;padding:4px}
+.tabs a{color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:9px 14px;border-radius:999px;min-height:40px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tabs a.on{background:#fff;color:#1f2f8a}
+.count{background:var(--seal);color:#fff;border-radius:999px;font-size:13px;padding:0 7px;line-height:20px}
+</style>
+<div class="wrap">
+<header>
+  <h1 class="logo">Post<span>c</span>ards</h1>
+  <nav class="tabs" aria-label="Views"><a href="#write" id="tWrite">Write</a><a href="#mailbox" id="tBox">Mailbox <span class="count" id="boxCount">0</span></a></nav>
+</header>
+
+<style>
+.addr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.addr label{display:flex;align-items:center;gap:8px;background:var(--bg2);border-radius:14px;padding:4px 12px;font:700 20px Gaegu,cursive}
+.addr input{flex:1;width:100%;background:transparent;border:0;border-bottom:2px dashed rgba(255,255,255,.5);font:20px 'Patrick Hand',cursive;color:#fff;padding:6px 2px;min-height:40px}
+.addr input::placeholder{color:rgba(255,255,255,.55)}
+.addr input:focus{outline:none;border-bottom-color:#ffd447}
+.sample{font-size:13px;color:rgba(255,255,255,.8);margin:-4px 0 10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sample button{background:none;border:0;color:#ffd447;font-weight:800;text-decoration:underline;padding:0;font-size:13px}
+.stage{position:relative}
+.board{position:relative;width:100%;aspect-ratio:4/5;background-color:var(--paper);border-radius:6px;container-type:inline-size;overflow:hidden;color:var(--card-ink);box-shadow:0 2px 0 rgba(0,0,0,.08),10px 14px 0 rgba(10,20,80,.28);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.board::after{content:"";position:absolute;inset:3cqw;border:2px solid rgba(31,29,26,.18);border-radius:4px;pointer-events:none;filter:url(#rough)}
+.p-lines{background-image:repeating-linear-gradient(transparent 0 6cqw,rgba(70,95,160,.22) 6cqw calc(6cqw + 1.5px))}
+.p-grid{background-image:linear-gradient(rgba(70,95,160,.16) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(70,95,160,.16) 1.5px,transparent 1.5px);background-size:6cqw 6cqw}
+.p-dots{background-image:radial-gradient(circle,rgba(70,95,160,.35) 1.4px,transparent 1.9px);background-size:5cqw 5cqw}
+.board.grab{touch-action:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14cqw;font:5.4cqw/1.3 'Patrick Hand',cursive;color:#7a746c}
+.it{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));font-size:var(--fs);touch-action:none;cursor:grab;backface-visibility:hidden}
+.it:focus{outline:none}
+.it.sel::before{content:"";position:absolute;inset:-2.2cqw;border:2px dashed #2f50dc;border-radius:8px;pointer-events:none}
+.nb{position:relative;padding:1.5em 1.1em 1.4em;min-height:5.4em;box-shadow:.2em .3em 0 rgba(0,0,0,.13);border-radius:.15em .15em .15em .9em;background-image:repeating-linear-gradient(transparent 0 1.45em,rgba(31,29,26,.14) 1.45em calc(1.45em + 1px));background-position:0 1.1em}
+.nb::after{content:"";position:absolute;left:50%;top:-.45em;width:3.4em;height:1.05em;margin-left:-1.7em;background:rgba(255,255,255,.55);border-left:1px dashed rgba(31,29,26,.18);border-right:1px dashed rgba(31,29,26,.18);transform:rotate(-3deg)}
+.nt{font-family:'Patrick Hand',cursive;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.ph{color:rgba(31,29,26,.45)}
+.pol{margin:0;background:#fff;padding:.55em .55em 0;box-shadow:.25em .4em 0 rgba(0,0,0,.14),0 0 0 1px rgba(0,0,0,.06)}
+.pf{overflow:hidden;background:#ddd;position:relative}
+.pf img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pol figcaption{font:1em/1.3 'Patrick Hand',cursive;min-height:2.3em;padding:.45em .1em .5em;overflow-wrap:anywhere}
+.it.locked{cursor:default}
+.lk{position:absolute;top:0;right:0;width:24px;height:24px;margin:-10px -10px 0 0;border-radius:50%;background:#1f1d1a;border:2px solid #fff;display:grid;place-items:center;z-index:2;pointer-events:none}
+.lk svg{width:14px;height:14px;filter:none;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+.pol img{-webkit-touch-callout:none}
+.ib.on{background:var(--ink);color:var(--tray)}
+.grp{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.fl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.fl button{border:2px solid transparent;border-radius:12px;background:none;padding:4px;font-weight:700;font-size:13px}
+.fl button.on{border-color:var(--line)}
+.fl img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block;margin-bottom:3px}
+.croppin{position:sticky;top:-18px;z-index:3;background:var(--tray);margin:-18px -16px 6px;padding:14px 16px 6px;border-bottom:2px dashed color-mix(in srgb,var(--line) 20%,transparent)}
+.crop{position:relative;width:min(58vw,210px);margin:0 auto 6px;background:#fff;padding:7px 7px 22px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.crop .pf{max-height:34dvh}
+.crop .pf{touch-action:none;cursor:grab}
+.crop .pf::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 33%,rgba(255,255,255,.5) 33.3%,transparent 33.6%,transparent 66.4%,rgba(255,255,255,.5) 66.6%,transparent 67%),linear-gradient(transparent 33%,rgba(255,255,255,.5) 33.3%,transparent 33.6%,transparent 66.4%,rgba(255,255,255,.5) 66.6%,transparent 67%);pointer-events:none}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--seal);height:32px}
+.ctl .lab{font:700 17px Gaegu,cursive}
+.hint2{font-size:13px;color:var(--soft);text-align:center;margin:0 0 10px}
+.wide{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:transparent;font-weight:800;margin-bottom:10px}
+.sticker>svg{display:block;width:100%;height:auto;filter:url(#rough);pointer-events:none}
+.sticker svg *{stroke-linejoin:round;stroke-linecap:round}
+</style>
+<main id="vWrite">
+  <div class="addr">
+    <label>to <input id="to" maxlength="40" placeholder="who's it for?" autocomplete="off"></label>
+    <label>from <input id="from" maxlength="40" placeholder="you" autocomplete="off"></label>
+  </div>
+  <p class="sample" id="sampleNote" hidden><span>This is a sample card to play with.</span><button id="startFresh">Start a blank one</button></p>
+  <div class="stage"><div class="board" id="board" aria-label="Postcard canvas"></div></div>
+
+<style>
+.tray{background:var(--tray);color:var(--ink);border-radius:18px;padding:14px;margin-top:22px;box-shadow:0 3px 0 var(--bg2)}
+.selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:48px;padding-bottom:12px;border-bottom:2px dashed color-mix(in srgb,var(--line) 25%,transparent);margin-bottom:12px}
+.hint{font-size:15px;color:var(--soft)}
+.ib{min-width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-weight:700;font-size:15px}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ib.del{border-color:var(--seal);color:var(--seal)}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw.on{box-shadow:0 0 0 3px var(--tray),0 0 0 5px var(--line)}
+.adds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.add{border:2px solid var(--line);border-radius:14px;background:transparent;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 19px Gaegu,cursive;min-height:72px;justify-content:center}
+.add svg{width:34px;height:34px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.row b{font:700 18px Gaegu,cursive;margin-right:4px;min-width:46px}
+.chip{border:2px solid var(--line);background:transparent;border-radius:999px;padding:6px 13px;font-weight:700;font-size:14px;min-height:38px}
+.chip.on{background:var(--ink);color:var(--tray)}
+.actions{display:flex;gap:8px;margin-top:18px}
+.seal{flex:1;border:0;border-radius:16px;background:var(--seal);color:#fff;font:700 24px Gaegu,cursive;min-height:56px;box-shadow:0 4px 0 #a32a47;display:flex;align-items:center;justify-content:center;gap:8px}
+.seal:active{transform:translateY(3px);box-shadow:0 1px 0 #a32a47}
+.ib:disabled{opacity:.35;cursor:default}
+</style>
+  <section class="tray" aria-label="Tools">
+    <div class="selbar" id="selbar"></div>
+    <div class="adds">
+      <button class="add" id="addNote"><svg viewBox="0 0 40 40"><path d="M6 6h28v20l-8 8H6z" fill="#fde58a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11 14h17M11 20h13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Note</button>
+      <button class="add" id="addPhoto"><svg viewBox="0 0 40 40"><rect x="7" y="5" width="26" height="30" fill="#fff" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="11" y="9" width="18" height="16" fill="#9fd3f0" stroke="currentColor" stroke-width="2"/></svg>Polaroid</button>
+      <button class="add" id="addSticker"><svg viewBox="0 0 40 40"><path d="M20 33C9 25 5 18 8 12s11-6 12 0c1-6 9-6 12 0s-1 13-12 21z" fill="#ef5b7a" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Sticker</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="row"><b>paper</b><span id="styles" style="display:contents"></span></div>
+    <div class="row"><b>color</b><span id="papers" style="display:contents"></span></div>
+    <div class="actions">
+      <button class="ib" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="ib" id="clear">Clear</button>
+      <button class="seal" id="sealBtn">Seal it ♥</button>
+    </div>
+  </section>
+</main>
+
+<style>
+.boxhead{font:700 30px/1.1 Gaegu,cursive;margin:4px 0 4px}
+.boxsub{margin:0 0 16px;color:rgba(255,255,255,.82);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.envbtn{background:none;border:0;padding:0;text-align:left;color:#fff}
+.envbtn .e{position:relative;aspect-ratio:1.45;transform:rotate(var(--r));transition:transform .2s}
+.envbtn:hover .e{transform:rotate(0) translateY(-3px)}
+.envbtn svg{width:100%;height:100%;display:block;filter:url(#rough)}
+.stamp{position:absolute;right:7%;top:9%;width:24%;aspect-ratio:.82;background:#fff;padding:3px;outline:2px dashed #fff;outline-offset:-1px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.stamp img,.stamp svg{width:100%;height:100%;object-fit:cover;display:block;filter:none}
+.toline{position:absolute;left:12%;bottom:16%;right:12%;font:clamp(15px,4.4vw,20px)/1.1 'Patrick Hand',cursive;color:#1f1d1a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.envbtn small{display:block;font-size:13px;margin-top:8px;color:rgba(255,255,255,.85)}
+.nobox{text-align:center;padding:40px 16px;background:var(--bg2);border-radius:18px}
+.nobox svg{width:110px;filter:url(#rough)}
+.nobox p{font:22px/1.3 'Patrick Hand',cursive;margin:10px 0 16px}
+.go{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:14px;background:#ffd447;color:#1f1d1a;font:700 20px Gaegu,cursive;text-decoration:none}
+</style>
+<main id="vBox" hidden>
+  <h2 class="boxhead">Your mailbox</h2>
+  <p class="boxsub">Saved on this phone for now. Sending to friends comes in Stage 2.</p>
+  <div id="boxList"></div>
+</main>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.env{position:relative;width:min(78vw,330px);aspect-ratio:1.45;perspective:700px;margin-top:22vh}
+.env .flap svg{filter:none}
+.env>*{position:absolute;inset:0}
+.env svg{width:100%;height:100%;filter:url(#rough)}
+.mini{inset:8% 9% auto;height:84%;background:#fffdf7 repeating-linear-gradient(transparent 0 14px,rgba(70,95,160,.25) 14px 15px);border-radius:4px;z-index:2;transform:translateY(-118%) rotate(-3deg)}
+.mini i{position:absolute;width:38%;aspect-ratio:1;top:10%;right:8%;background:#f7c6d0;transform:rotate(6deg)}
+.mini b{position:absolute;width:34%;aspect-ratio:.85;top:18%;left:10%;background:#fff;border:5px solid #fff;outline:1px solid #ddd;background:#9fd3f0;transform:rotate(-7deg)}
+.front{z-index:3}
+.flap{z-index:1;transform-origin:50% 0;transform:rotateX(180deg)}
+.wax{z-index:5;inset:auto;left:50%;top:50%;width:22%;aspect-ratio:1;margin:-11% 0 0 -11%;transform:scale(0)}
+.play .mini{animation:tuck .7s .15s cubic-bezier(.5,0,.3,1) forwards}
+.play .flap{animation:close .5s .9s ease-in forwards}
+.play .wax{animation:pop .4s 1.35s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes tuck{to{transform:translateY(0) rotate(0)}}
+@keyframes close{0%{z-index:4}100%{z-index:4;transform:rotateX(0)}}
+@keyframes pop{to{transform:scale(1)}}
+.ovmsg{font:700 26px Gaegu,cursive;color:#fff;margin:26px 0 0;opacity:0;animation:fade .3s 1.6s forwards;text-align:center}
+@keyframes fade{to{opacity:1}}
+.reader{width:min(100%,520px)}
+.reader .from{font:700 26px Gaegu,cursive;color:#fff;margin:0 0 12px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.reader .from small{font:14px Nunito,sans-serif;color:rgba(255,255,255,.8)}
+.reader .board{animation:rise .6s cubic-bezier(.2,.9,.3,1.15) both;touch-action:auto}
+.reader .env{margin:14vh auto 0;cursor:pointer}
+.opening .flap{transform:rotateX(0);z-index:4;animation:open .55s .4s ease-in-out forwards}
+.opening .wax{transform:scale(1);animation:crack .4s .05s ease-in forwards}
+.opening .mini{transform:translateY(0);animation:pull .7s .95s cubic-bezier(.3,0,.2,1) forwards}
+.opening.out{animation:sink .35s ease-in forwards}
+@keyframes open{0%,49%{z-index:4}50%,100%{z-index:1}100%{transform:rotateX(180deg)}}
+@keyframes crack{40%{transform:scale(1.15) rotate(-8deg)}100%{transform:scale(.2) rotate(25deg) translateY(-60%);opacity:0}}
+@keyframes pull{to{transform:translateY(-78%) rotate(-4deg)}}
+@keyframes sink{to{transform:translateY(30%);opacity:0}}
+.tapskip{text-align:center;color:rgba(255,255,255,.7);font-size:14px;margin-top:22px}
+.reader .it{cursor:default;touch-action:auto}
+@keyframes rise{from{transform:translateY(40%) scale(.55) rotate(-4deg);opacity:0}}
+.rbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.rbtns button{min-height:46px;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font-weight:800;padding:0 16px}
+.rbtns .pri{background:#fff;color:#1f2f8a}
+.rbtns .del.arm{background:var(--seal);border-color:var(--seal)}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(10,15,50,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:var(--tray);color:var(--ink);width:min(100%,560px);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet h3{font:700 24px Gaegu,cursive;margin:0 0 10px}
+.sheet textarea{width:100%;min-height:150px;border:2px solid var(--line);border-radius:12px;padding:12px;font:21px/1.4 'Patrick Hand',cursive;background:transparent;resize:vertical}
+.sheet .sb{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.sheet .sb button{min-height:46px;border-radius:12px;padding:0 18px;font-weight:800;border:2px solid var(--line);background:transparent}
+.sheet .sb .pri{background:var(--ink);color:var(--tray)}
+.stks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.stks button{aspect-ratio:1;border:2px solid transparent;border-radius:14px;background:color-mix(in srgb,var(--line) 7%,transparent);padding:8px}
+.stks button:hover{border-color:var(--line)}
+.stks svg{width:100%;height:100%;filter:url(#rough)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f1d1a;color:#fff;padding:12px 18px;border-radius:14px;z-index:70;font-weight:700;font-size:15px;max-width:90vw;text-align:center}
+</style>
+<div class="ov" id="sealOv" hidden></div>
+<div class="ov" id="readOv" hidden></div>
+<div class="sheet" id="sheet" hidden><div id="sheetIn"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const NOTE=['#fde58a','#f7c6d0','#bfe0f5','#c9ebc8','#ddd0f4'];
+const PAPER={white:'#fffdf7',butter:'#fdf3d0',blush:'#fbe4e6',sky:'#e4f0fa',mint:'#e7f3e3'};
+const STYLES=['plain','lines','grid','dots'];
+const FILTERS={none:['Original','none'],warm:['Warm','sepia(.25) saturate(1.3) hue-rotate(-8deg)'],cool:['Cool','saturate(.9) hue-rotate(12deg) brightness(1.04)'],bw:['B&W','grayscale(1) contrast(1.1)'],faded:['Faded','contrast(.8) brightness(1.1) saturate(.75)'],vintage:['Vintage','sepia(.55) contrast(.95) brightness(1.05)'],vivid:['Vivid','saturate(1.6) contrast(1.08)'],dream:['Dreamy','brightness(1.12) contrast(.85) saturate(1.2) blur(.4px)']};
+const fcss=k=>(FILTERS[k]||FILTERS.none)[1];
+const SHAPES={sq:['Square','1'],tall:['Tall','4/5'],wide:['Wide','5/4']};
+const ar=()=>'1';
+const imgStyle=it=>{const x=it.px??50,y=it.py??50,z=it.zoom||1;return `filter:${fcss(it.filter)};object-position:${x}% ${y}%;transform:scale(${z});transform-origin:${x}% ${y}%`};
+const K={draft:'postcards.draft.v1',box:'postcards.box.v1'};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const idb=(()=>{let dbp;try{dbp=new Promise((ok,no)=>{const r=indexedDB.open('postcards',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch(e){dbp=Promise.reject(e)}dbp.catch(()=>{});
+ return{get:k=>dbp.then(db=>new Promise((ok,no)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})),
+ set:(k,v)=>dbp.then(db=>new Promise((ok,no)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(JSON.parse(JSON.stringify(v)),k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>no(t.error)}))}})();
+const persist=(k,v)=>idb.set(k,v).then(()=>{try{localStorage.removeItem(k)}catch(e){}return true}).catch(()=>store.set(k,v));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ink='stroke="#1f1d1a" stroke-width="3.4"';
+const S=b=>`<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
+const STK={
+ heart:S(`<path d="M50 84C20 62 10 44 18 30s26-12 32 2c6-14 24-16 32-2s-2 32-32 54z" fill="#ef5b7a" ${ink}/><path d="M28 34c2-5 7-7 11-6" fill="none" stroke="#fff" stroke-width="4"/>`),
+ star:S(`<path d="M50 10l11 25 27 3-20 18 6 27-24-14-24 14 6-27-20-18 27-3z" fill="#ffd447" ${ink}/>`),
+ flower:S(`<g fill="#f7a8c4" ${ink}><circle cx="50" cy="27" r="15"/><circle cx="72" cy="44" r="15"/><circle cx="63" cy="70" r="15"/><circle cx="37" cy="70" r="15"/><circle cx="28" cy="44" r="15"/></g><circle cx="50" cy="51" r="11" fill="#ffd447" ${ink}/>`),
+ sun:S(`<g ${ink}><path d="M50 6v13M50 81v13M6 50h13M81 50h13M19 19l9 9M72 72l9 9M81 19l-9 9M28 72l-9 9"/></g><circle cx="50" cy="50" r="22" fill="#ffcf3f" ${ink}/><path d="M42 47v2M58 47v2M42 57c5 5 11 5 16 0" fill="none" ${ink}/>`),
+ stamp:S(`<rect x="14" y="10" width="72" height="80" fill="#fff" stroke="#1f1d1a" stroke-width="3.4" stroke-dasharray="1 7"/><rect x="23" y="19" width="54" height="50" fill="#9fd3f0" ${ink}/><path d="M23 60l16-18 12 12 9-8 17 16v7H23z" fill="#6cc08b" ${ink}/><circle cx="63" cy="32" r="6" fill="#ffd447" ${ink}/><path d="M28 80h30" ${ink}/>`),
+ mailbox:S(`<path d="M47 60v34" ${ink}/><path d="M22 34a14 14 0 0 1 28 0v28H22z" fill="#4a7be8" ${ink}/><path d="M36 20h36a14 14 0 0 1 14 14v28H50" fill="#6e96f0" ${ink}/><path d="M66 50V24h12v8h-8" fill="#ef5b7a" ${ink}/><path d="M34 94h28" ${ink}/>`),
+ coffee:S(`<path d="M22 42h48l-5 42H27z" fill="#fff" ${ink}/><path d="M70 50c12 0 12 18-2 18" fill="none" ${ink}/><ellipse cx="46" cy="42" rx="24" ry="5" fill="#8a5a3b" ${ink}/><path d="M38 30c-4-6 4-8 0-15M52 30c-4-6 4-8 0-15" fill="none" ${ink}/>`),
+ envelope:S(`<rect x="10" y="24" width="80" height="54" rx="3" fill="#fff" ${ink}/><path d="M10 26l40 28 40-28" fill="none" ${ink}/><path d="M50 70c-8-6-10-10-8-13s6-2 8 1c2-3 6-4 8-1s0 7-8 13z" fill="#ef5b7a" stroke="#1f1d1a" stroke-width="2.4"/>`),
+ sparkle:S(`<path d="M50 8c4 24 18 38 42 42-24 4-38 18-42 42-4-24-18-38-42-42 24-4 38-18 42-42z" fill="#8fc7ff" ${ink}/><path d="M78 12c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10z" fill="#ffd447" stroke="#1f1d1a" stroke-width="2.6"/>`),
+ plane:S(`<path d="M8 48l82-30-22 66-18-22z" fill="#fff" ${ink}/><path d="M50 62l40-44M50 62l-4 22 12-12" fill="none" ${ink}/><path d="M10 80c10 4 18 2 24-6" fill="none" stroke="#1f1d1a" stroke-width="3" stroke-dasharray="2 7"/>`)
+};
+const samplePhoto='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb37a"/><stop offset=".6" stop-color="#ffd9a8"/></linearGradient></defs><rect width="300" height="300" fill="url(#s)"/><circle cx="200" cy="120" r="38" fill="#fff3c4"/><path d="M0 170l70-60 60 50 50-40 120 80v100H0z" fill="#5e7fd6"/><path d="M0 200c60-30 120-20 170 0s90 10 130-10v110H0z" fill="#3f5fbf"/><rect y="230" width="300" height="70" fill="#7fc6d8"/><path d="M120 250h50l-8 12h-34z" fill="#1f1d1a"/><path d="M144 250v-30l18 26z" fill="#fff"/></svg>`);
+const sample=()=>({to:'rach',from:'b',paper:'white',style:'lines',items:[
+ {id:uid(),type:'photo',x:34,y:32,w:46,r:-6,z:1,src:samplePhoto,caption:'our spot, again'},
+ {id:uid(),type:'note',x:67,y:60,w:50,r:4,z:2,color:'#f7c6d0',text:'coffee tomorrow?\ni\'ll bring the almond croissants.\n— b'},
+ {id:uid(),type:'sticker',x:80,y:17,w:22,r:10,z:3,kind:'stamp'},
+ {id:uid(),type:'sticker',x:22,y:76,w:18,r:-12,z:4,kind:'heart'},
+ {id:uid(),type:'sticker',x:42,y:88,w:14,r:0,z:5,kind:'sparkle'}],sample:true});
+const blank=c=>({to:'',from:c?.from||'',paper:c?.paper||'white',style:c?.style||'lines',items:[]});
+
+let card=store.get(K.draft,null)||sample();
+let box=store.get(K.box,[]);
+let sel=null,hist=[];
+const board=$('#board');
+const snap=()=>JSON.stringify(card);
+let saveT;const saveDraft=()=>{clearTimeout(saveT);saveT=setTimeout(()=>persist(K.draft,card).then(ok=>{if(!ok)toast('Couldn\u2019t save the draft. Try fewer or smaller photos.')}),250);return true};
+function change(fn){const p=snap();fn();hist.push(p);if(hist.length>60)hist.shift();card.sample=false;render()}
+const find=id=>card.items.find(i=>i.id===id);
+const topZ=()=>card.items.reduce((m,i)=>Math.max(m,i.z),0)+1;
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+
+function itemHTML(it,ed){
+ const st=`left:${it.x}%;top:${it.y}%;width:${it.w}%;--r:${it.r}deg;z-index:${it.z};--fs:${(it.w*.1).toFixed(2)}cqw`;
+ let inner='';
+ if(it.type==='note')inner=`<div class="nb" style="background-color:${esc(it.color)}"><div class="nt">${esc(it.text)||(ed?'<span class="ph">tap, then Write</span>':'')}</div></div>`;
+ else if(it.type==='photo')inner=`<figure class="pol"><div class="pf" style="aspect-ratio:${ar(it)}"><img src="${esc(it.src)}" alt="${esc(it.caption||'photo')}" style="${imgStyle(it)}"></div><figcaption>${esc(it.caption)}</figcaption></figure>`;
+ else inner=STK[it.kind]||'';
+ return `<div class="it ${it.type}${it.locked?' locked':''}${ed&&sel===it.id?' sel':''}" data-id="${esc(it.id)}" style="${st}"${ed?' tabindex="0"':''}>${inner}${ed&&it.locked?`<span class="lk" aria-label="locked">${IC.lock}</span>`:''}</div>`;
+}
+function paintBoard(el,c,ed){
+ el.className='board p-'+(STYLES.includes(c.style)?c.style:'plain');
+ el.style.setProperty('--paper',PAPER[c.paper]||PAPER.white);
+ el.innerHTML=c.items.map(i=>itemHTML(i,ed)).join('')+(ed&&!c.items.length?'<div class="empty">A blank card. Add a note, a polaroid or a sticker below.</div>':'');
+}
+const IC={
+ l:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg>',
+ r:'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg>',
+ sm:'<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+ lg:'<svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>',
+ up:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5H6a2 2 0 0 0-2 2v9"/></svg>',
+ x:'<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
+ lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+ unlock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
+ fwd:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="12" height="12" rx="2" fill="currentColor"/><path d="M6 8H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-2"/></svg>',
+ back:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="12" height="12" rx="2"/><path d="M6 8H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-2H8a2 2 0 0 1-2-2z" fill="currentColor"/></svg>',
+ top:'<svg viewBox="0 0 24 24"><path d="M12 20V8M6 13l6-6 6 6M5 3h14"/></svg>',
+ bot:'<svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></svg>',
+ cam:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6l2-3h4l2 3"/></svg>'};
+function renderSel(){
+ const it=sel&&find(sel),b=$('#selbar');
+ const nL=card.items.filter(i=>i.locked).length;
+ const ua=nL?`<button class="ib" data-a="unlockall">${IC.unlock}Unlock all (${nL})</button>`:'';
+ if(!it){b.innerHTML='<span class="hint">Drag things around the card. Pinch with two fingers to resize and twist to rotate. Double-tap to lock it in place. Long-press a polaroid to change the photo or add a filter.</span>'+(ua?`<div class="grp">${ua}<button class="ib" data-a="lockall">${IC.lock}Lock all</button></div>`:'');return}
+ const L=it.locked,d=L?' disabled':'';
+ let h=`<div class="grp"><button class="ib${L?' on':''}" data-a="lock" aria-label="${L?'Unlock':'Lock in place'}">${L?IC.lock:IC.unlock}${L?'Locked':''}</button><button class="ib" data-a="rl" aria-label="Rotate left"${d}>${IC.l}</button><button class="ib" data-a="rr" aria-label="Rotate right"${d}>${IC.r}</button><button class="ib" data-a="sm" aria-label="Smaller"${d}>${IC.sm}</button><button class="ib" data-a="lg" aria-label="Bigger"${d}>${IC.lg}</button>`;
+ if(it.type==='note')h+=`<button class="ib" data-a="ed">Write</button>`;
+ if(it.type==='photo')h+=`<button class="ib" data-a="ph" aria-label="Photo and filters">${IC.cam}Photo</button><button class="ib" data-a="ed">Caption</button>`;
+ h+=`</div><div class="grp"><button class="ib" data-a="top" aria-label="Bring to front">${IC.top}</button><button class="ib" data-a="fwd" aria-label="Bring forward">${IC.fwd}</button><button class="ib" data-a="back" aria-label="Send backward">${IC.back}</button><button class="ib" data-a="bot" aria-label="Send to back">${IC.bot}</button>`;
+ if(it.type==='note')h+=NOTE.map(c=>`<button class="sw${it.color===c?' on':''}" data-a="col" data-c="${c}" style="background:${c}" aria-label="Note color"></button>`).join('');
+ h+=`<button class="ib del" data-a="del" aria-label="Remove">${IC.x}</button></div>`;
+ if(nL)h+=`<div class="grp">${ua}</div>`;
+ b.innerHTML=h;
+}
+function render(){
+ paintBoard(board,card,true);
+ board.classList.toggle('grab',!!sel);
+ for(const k of['to','from']){const i=$('#'+k);if(document.activeElement!==i)i.value=card[k]||''}
+ $('#sampleNote').hidden=!card.sample;
+ $('#styles').innerHTML=STYLES.map(s=>`<button class="chip${card.style===s?' on':''}" data-s="${s}">${s}</button>`).join('');
+ $('#papers').innerHTML=Object.entries(PAPER).map(([k,v])=>`<button class="sw${card.paper===k?' on':''}" data-p="${k}" style="background:${v}" aria-label="${k} paper"></button>`).join('');
+ $('#undo').disabled=!hist.length;
+ $('#boxCount').textContent=box.length;
+ renderSel();
+ if(!saveDraft())toast('Couldn’t save the draft. Try fewer or smaller photos.');
+}
+function select(id){
+ sel=id;
+ board.querySelectorAll('.it').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
+ board.classList.toggle('grab',!!id);
+ renderSel();
+}
+
+let drag=null,pinch=null,lpT,lastTap={id:null,t:0},afterPinch=false;
+const pts=new Map();
+board.addEventListener('contextmenu',e=>e.preventDefault());
+const two=()=>{const [a,b]=[...pts.values()];return{d:Math.hypot(b.x-a.x,b.y-a.y),a:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,mx:(a.x+b.x)/2,my:(a.y+b.y)/2}};
+board.addEventListener('pointerdown',e=>{
+ pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ try{board.setPointerCapture(e.pointerId)}catch(x){}
+ if(pts.size===2&&drag){
+  clearTimeout(lpT);drag.moved=true;
+  if(drag.it.locked){toast('Locked. Double-tap it to unlock.');return}
+  const g=two();pinch={it:drag.it,el:drag.el,g0:g,w0:drag.it.w,r0:drag.it.r,ox:drag.it.x,oy:drag.it.y,W:drag.W,H:drag.H,before:drag.before};
+  return;
+ }
+ if(pts.size>1)return;
+ afterPinch=false;
+ const el=e.target.closest('.it');
+ if(!el){select(null);drag=null;return}
+ const it=find(el.dataset.id);if(!it)return;
+ select(it.id);
+ const r=board.getBoundingClientRect();
+ drag={el,it,sx:e.clientX,sy:e.clientY,ox:it.x,oy:it.y,W:r.width,H:r.height,moved:false,long:false,before:snap()};
+ clearTimeout(lpT);
+ if(it.type==='photo')lpT=setTimeout(()=>{if(drag&&!drag.moved&&pts.size===1){drag.long=true;try{navigator.vibrate&&navigator.vibrate(20)}catch(x){}photoSheet(it)}},550);
+});
+board.addEventListener('pointermove',e=>{
+ if(!pts.has(e.pointerId))return;
+ pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch&&pts.size>=2){
+  const g=two(),P=pinch,it=P.it;
+  it.w=Math.max(10,Math.min(85,P.w0*g.d/P.g0.d));
+  it.r=Math.round(P.r0+(g.a-P.g0.a));
+  it.x=Math.max(2,Math.min(98,P.ox+(g.mx-P.g0.mx)/P.W*100));
+  it.y=Math.max(2,Math.min(98,P.oy+(g.my-P.g0.my)/P.H*100));
+  const st=P.el.style;st.width=it.w+'%';st.left=it.x+'%';st.top=it.y+'%';st.setProperty('--r',it.r+'deg');st.setProperty('--fs',(it.w*.1).toFixed(2)+'cqw');
+  return;
+ }
+ if(!drag||afterPinch||pts.size>1)return;
+ const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+ if(!drag.moved&&Math.hypot(dx,dy)<6)return;
+ if(drag.long)return;
+ drag.moved=true;clearTimeout(lpT);
+ if(drag.it.locked){if(!drag.warned){drag.warned=true;toast('Locked. Double-tap it to unlock.')}return}
+ drag.it.x=Math.max(2,Math.min(98,drag.ox+dx/drag.W*100));
+ drag.it.y=Math.max(2,Math.min(98,drag.oy+dy/drag.H*100));
+ drag.el.style.left=drag.it.x+'%';drag.el.style.top=drag.it.y+'%';
+});
+const commitMove=before=>{hist.push(before);if(hist.length>60)hist.shift();card.sample=false;$('#undo').disabled=false;$('#sampleNote').hidden=true;saveDraft()};
+const endDrag=()=>{clearTimeout(lpT);if(drag&&drag.moved&&!drag.it.locked&&!afterPinch)commitMove(drag.before);drag=null};
+const up=e=>{
+ if(!pts.has(e.pointerId))return;
+ pts.delete(e.pointerId);
+ if(pinch){if(pts.size<2){commitMove(pinch.before);pinch=null;afterPinch=true;drag=null}return}
+ if(pts.size)return;
+ if(afterPinch){afterPinch=false;return}
+ const d=drag;endDrag();
+ if(e.type!=='pointerup'||!d||d.moved||d.long)return;
+ const now=Date.now();
+ if(lastTap.id===d.it.id&&now-lastTap.t<350){lastTap={id:null,t:0};sel=d.it.id;act('lock');toast(d.it.locked?'Locked in place.':'Unlocked. Drag away.')}
+ else lastTap={id:d.it.id,t:now};
+};
+board.addEventListener('pointerup',up);
+board.addEventListener('pointercancel',up);
+
+board.addEventListener('focusin',e=>{const el=e.target.closest('.it');if(el&&sel!==el.dataset.id)select(el.dataset.id)});
+board.addEventListener('keydown',e=>{
+ const it=sel&&find(sel);if(!it)return;
+ const m={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[e.key];
+ if(m&&it.locked){e.preventDefault();toast('Locked. Unlock it to move.');return}
+ if(m){e.preventDefault();change(()=>{it.x=Math.max(2,Math.min(98,it.x+m[0]));it.y=Math.max(2,Math.min(98,it.y+m[1]))});board.querySelector(`[data-id="${it.id}"]`)?.focus()}
+ else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();act('del')}
+ else if(e.key==='Enter'&&it.type!=='sticker'){e.preventDefault();act('ed')}
+ else if(e.key==='Escape')select(null);
+});
+
+function act(a,c){
+ if(a==='unlockall'||a==='lockall'){const v=a==='lockall';change(()=>card.items.forEach(i=>i.locked=v));toast(v?'Everything is locked in place.':'Everything is unlocked.');return}
+ const it=sel&&find(sel);if(!it)return;
+ if(a==='ed'){editText(it);return}
+ if(a==='ph'){photoSheet(it);return}
+ if(it.locked&&['rl','rr','sm','lg'].includes(a))return;
+ change(()=>{
+  if(a==='rl')it.r-=6;
+  if(a==='rr')it.r+=6;
+  if(a==='sm')it.w=Math.max(10,+(it.w*.88).toFixed(1));
+  if(a==='lg')it.w=Math.min(85,+(it.w*1.13).toFixed(1));
+  if(a==='lock')it.locked=!it.locked;
+  if(['top','fwd','back','bot'].includes(a)){
+   const arr=[...card.items].sort((p,q)=>p.z-q.z),i=arr.indexOf(it);arr.splice(i,1);
+   const j={top:arr.length,bot:0,fwd:Math.min(arr.length,i+1),back:Math.max(0,i-1)}[a];
+   arr.splice(j,0,it);arr.forEach((x,k)=>x.z=k+1);
+  }
+  if(a==='col')it.color=c;
+  if(a==='del'){card.items=card.items.filter(i=>i!==it);sel=null}
+ });
+}
+$('#selbar').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.c)});
+
+const sheet=$('#sheet'),sheetIn=$('#sheetIn');
+let replaceId=null;
+let onSheetClose=null;
+function closeSheet(){sheet.hidden=true;sheetIn.innerHTML='';const f=onSheetClose;onSheetClose=null;if(f)f()}
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
+function editText(it){
+ const isNote=it.type==='note';
+ sheetIn.innerHTML=`<h3>${isNote?'Write on the note':'Polaroid caption'}</h3><textarea id="ta" maxlength="${isNote?240:60}" placeholder="${isNote?'say something sweet…':'where was this?'}"></textarea><div class="sb"><button id="cx">Cancel</button><button class="pri" id="ok">Done</button></div>`;
+ const ta=$('#ta');ta.value=isNote?it.text:it.caption;
+ sheet.hidden=false;ta.focus();
+ $('#cx').onclick=closeSheet;
+ $('#ok').onclick=()=>{const v=ta.value;closeSheet();change(()=>{if(isNote)it.text=v;else it.caption=v})};
+}
+function place(o){const n=card.items.length;return {id:uid(),x:50+((n*7)%20-10),y:45+((n*11)%20-10),r:Math.round(Math.random()*12-6),z:topZ(),...o}}
+$('#addNote').onclick=()=>{
+ const it=place({type:'note',w:44,color:NOTE[card.items.filter(i=>i.type==='note').length%NOTE.length],text:''});
+ change(()=>{card.items.push(it);sel=it.id});editText(it);
+};
+$('#addSticker').onclick=()=>{
+ sheetIn.innerHTML=`<h3>Pick a sticker</h3><div class="stks">${Object.keys(STK).map(k=>`<button data-k="${k}" aria-label="${k}">${STK[k]}</button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
+ sheet.hidden=false;
+ $('#cx').onclick=closeSheet;
+ sheetIn.querySelector('.stks').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;closeSheet();const it=place({type:'sticker',w:20,kind:b.dataset.k});change(()=>{card.items.push(it);sel=it.id})};
+};
+function photoSheet(it){
+ const before=snap(),fk=it.filter||'none';
+ const shapeBtns=()=>Object.entries(SHAPES).map(([k,[n]])=>`<button class="chip${(it.shape||'sq')===k?' on':''}" data-sh="${k}">${n}</button>`).join('');
+ sheetIn.innerHTML=`<div class="croppin"><h3>Polaroid photo</h3>
+ <div class="crop"><div class="pf" id="cf" style="aspect-ratio:${ar(it)}"><img id="ci" src="${esc(it.src)}" alt="" style="${imgStyle(it)}"></div></div>
+ <p class="hint2">Drag the photo to move it inside the frame</p></div>
+ <div class="ctl"><span class="lab">zoom</span><input type="range" id="zm" min="1" max="3" step="0.05" value="${it.zoom||1}" aria-label="Zoom"><button class="chip" id="rs">Reset</button></div>
+ <button class="wide" id="rep">Replace photo</button>
+ <div class="fl">${Object.entries(FILTERS).map(([k,[n,c]])=>`<button data-f="${k}" class="${k===fk?'on':''}"><img src="${esc(it.src)}" alt="" style="filter:${c}">${esc(n)}</button>`).join('')}</div>
+ <div class="sb"><button class="pri" id="cx">Done</button></div>`;
+ sheet.hidden=false;
+ const cf=$('#cf'),ci=$('#ci');
+ const live=()=>{ci.style.cssText=imgStyle(it);cf.style.aspectRatio=ar(it);const el=board.querySelector(`[data-id="${it.id}"]`);if(el){const pf=el.querySelector('.pf'),im=el.querySelector('img');pf.style.aspectRatio=ar(it);im.style.cssText=imgStyle(it)}};
+ const range=()=>{const W=cf.clientWidth,H=cf.clientHeight,nw=ci.naturalWidth||W,nh=ci.naturalHeight||H,sc=Math.max(W/nw,H/nh),z=it.zoom||1;return{ox:nw*sc-W+W*(z-1),oy:nh*sc-H+H*(z-1)}};
+ let pd=null;
+ cf.onpointerdown=e=>{pd={x:e.clientX,y:e.clientY,px:it.px??50,py:it.py??50,r:range()};cf.setPointerCapture(e.pointerId)};
+ cf.onpointermove=e=>{if(!pd)return;
+  if(pd.r.ox>1)it.px=Math.max(0,Math.min(100,pd.px-(e.clientX-pd.x)/pd.r.ox*100));
+  if(pd.r.oy>1)it.py=Math.max(0,Math.min(100,pd.py-(e.clientY-pd.y)/pd.r.oy*100));
+  live()};
+ cf.onpointerup=cf.onpointercancel=()=>pd=null;
+ $('#zm').oninput=e=>{it.zoom=+e.target.value;live()};
+ $('#rs').onclick=()=>{it.px=50;it.py=50;it.zoom=1;$('#zm').value=1;live()};
+ const finish=()=>{if(snap()!==before){hist.push(before);card.sample=false}render()};
+ onSheetClose=finish;
+ $('#cx').onclick=closeSheet;
+ $('#rep').onclick=()=>{replaceId=it.id;closeSheet();$('#file').click()};
+ sheetIn.querySelector('.fl').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;sheetIn.querySelectorAll('.fl button').forEach(x=>x.classList.toggle('on',x===b));it.filter=b.dataset.f;live()};
+}
+$('#addPhoto').onclick=()=>{replaceId=null;$('#file').click()};
+$('#file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';const rid=replaceId;replaceId=null;if(!f)return;
+ try{
+  const url=URL.createObjectURL(f);
+  const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+  const m=720,s=Math.min(1,m/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+  const src=cv.toDataURL('image/jpeg',.78),old=rid&&find(rid);
+  if(old){change(()=>{old.src=src;old.px=50;old.py=50;old.zoom=1;sel=old.id});toast('Photo replaced.');return}
+  const it=place({type:'photo',w:44,src,caption:'',filter:'none'});
+  change(()=>{card.items.push(it);sel=it.id});
+ }catch(err){toast('That photo couldn’t be opened. Try a JPG or PNG.')}
+};
+$('#styles').onclick=e=>{const b=e.target.closest('[data-s]');if(b)change(()=>card.style=b.dataset.s)};
+$('#papers').onclick=e=>{const b=e.target.closest('[data-p]');if(b)change(()=>card.paper=b.dataset.p)};
+for(const k of['to','from'])$('#'+k).addEventListener('input',e=>{card[k]=e.target.value;saveDraft()});
+$('#undo').onclick=()=>{if(!hist.length)return;card=JSON.parse(hist.pop());sel=null;render()};
+$('#clear').onclick=()=>{if(card.items.length)change(()=>{card.items=[];sel=null});toast('Cleared. Undo brings it back.')};
+$('#startFresh').onclick=()=>change(()=>{card=blank();sel=null});
+
+const envSVG=(fill='#fff8ec')=>`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="141" height="96" rx="4" fill="${fill}" stroke="#1f1d1a" stroke-width="2.6"/><path d="M2 40l70 32 71-32" fill="none" stroke="#1f1d1a" stroke-width="2" opacity=".35"/></svg>`;
+const pocket=`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="141" height="96" rx="4" fill="#fbf0dc" stroke="#1f1d1a" stroke-width="2.6"/><path d="M4 96l68.5-44L141 96" fill="none" stroke="#1f1d1a" stroke-width="2" opacity=".35"/></svg>`;
+const flap=`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2.5 2.5h140L72.5 64z" fill="#f6e6c8" stroke="#1f1d1a" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
+const wax=`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3c6 4 10 1 14 6s9 6 9 12-3 9-1 15-4 10-9 12-7 7-13 7-10-6-15-8-8-8-8-14 3-8 1-13 4-10 9-11 7-6 13-6z" fill="#e04b6b" stroke="#1f1d1a" stroke-width="2"/><path d="M30 42c-9-6-12-11-10-15s7-3 10 1c3-4 8-5 10-1s-1 9-10 15z" fill="#fff"/></svg>`;
+
+$('#sealBtn').onclick=async()=>{
+ if(!card.items.length){toast('Add something to the card first.');return}
+ const entry={id:uid(),to:card.to.trim(),from:card.from.trim(),created:new Date().toISOString(),card:{...card,sample:false}};
+ box.unshift(entry);
+ if(!(await persist(K.box,box))){box.shift();toast('Your phone’s storage for this app is full. Delete an old postcard or use fewer photos.');return}
+ const ov=$('#sealOv');
+ ov.innerHTML=`<div class="env"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini"><b></b><i></i></div><div class="front">${pocket}</div><div class="wax">${wax}</div></div><p class="ovmsg">Sealed${entry.to?' for '+esc(entry.to):''}! It’s in your mailbox.</p>`;
+ ov.hidden=false;
+ requestAnimationFrame(()=>ov.firstElementChild.classList.add('play'));
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ setTimeout(()=>{ov.hidden=true;ov.innerHTML='';hist=[];card=blank(card);sel=null;render();location.hash='mailbox'},reduce?900:2700);
+};
+
+const fmt=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+function renderBox(){
+ $('#boxCount').textContent=box.length;
+ const L=$('#boxList');
+ if(!box.length){L.innerHTML=`<div class="nobox">${STK.mailbox}<p>No postcards yet.<br>Seal your first one and it lands here.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
+ L.innerHTML='<div class="grid">'+box.map((p,i)=>{
+  const ph=p.card.items.find(x=>x.type==='photo'),sk=p.card.items.find(x=>x.type==='sticker');
+  const st=ph?`<img src="${esc(ph.src)}" alt="">`:(sk?STK[sk.kind]||'':STK.heart);
+  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${envSVG()}<div class="stamp">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
+ }).join('')+'</div>';
+}
+$('#boxList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openCard(+b.dataset.i)});
+function openCard(i){
+ const p=box[i];if(!p)return;
+ const ov=$('#readOv');
+ const ph=p.card.items.find(x=>x.type==='photo'),nt=p.card.items.find(x=>x.type==='note');
+ ov.innerHTML=`<div class="reader"><p class="from"><span>to ${esc(p.to||'someone special')}, from ${esc(p.from||'you')}</span><small>${fmt(p.created)}</small></p>
+ <div class="env opening" id="oe" role="button" aria-label="Open postcard"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[p.card.paper]||PAPER.white}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:''}"></b><i style="${nt?`background:${esc(nt.color)}`:''}"></i></div><div class="front">${pocket}</div><div class="wax">${wax}</div></div>
+ <p class="tapskip" id="skip">Tap to skip</p>
+ <div id="rbody" hidden><div class="board" id="rb"></div><div class="rbtns"><button class="pri" id="rClose">Back to mailbox</button><button id="rCopy">Edit a copy</button><button class="del" id="rDel">Delete</button></div></div></div>`;
+ paintBoard($('#rb'),p.card,false);
+ ov.hidden=false;
+ let shown=false,t1,t2;
+ const reveal=()=>{if(shown)return;shown=true;clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;$('#rClose').focus()};
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(reduce)reveal();
+ else{t1=setTimeout(()=>$('#oe')?.classList.add('out'),1750);t2=setTimeout(reveal,2100);$('#oe').onclick=reveal;$('#skip').onclick=reveal}
+ $('#rClose').onclick=()=>{ov.hidden=true;ov.innerHTML=''};
+ $('#rCopy').onclick=()=>{const p2=snap();card=JSON.parse(JSON.stringify(p.card));card.items.forEach(x=>x.id=uid());card.sample=false;hist.push(p2);sel=null;ov.hidden=true;ov.innerHTML='';location.hash='write';render()};
+ const d=$('#rDel');
+ d.onclick=()=>{
+  if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent='Tap again to delete';return}
+  box.splice(i,1);persist(K.box,box);ov.hidden=true;ov.innerHTML='';renderBox();toast('Postcard deleted.');
+ };
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)closeSheet();else if(!$('#readOv').hidden)$('#rClose').click()}});
+
+function route(){
+ const v=location.hash==='#mailbox'?'box':'write';
+ $('#vWrite').hidden=v!=='write';$('#vBox').hidden=v!=='box';
+ $('#tWrite').classList.toggle('on',v==='write');$('#tBox').classList.toggle('on',v==='box');
+ if(v==='box')renderBox();
+}
+addEventListener('hashchange',route);
+render();route();
+Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
+ if(d&&!hist.length&&card.sample){card=d;render()}
+ if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.length;if(location.hash==='#mailbox')renderBox()}
+ else if(box.length)persist(K.box,box);
+}).catch(()=>{});
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
