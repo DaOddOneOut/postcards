@@ -10,6 +10,7 @@ A hand-drawn postcard maker by RT.Animation. Decorate a paper card with polaroid
 - Freehand pen: 6 colors, 3 sizes, undo line, erase all
 - Note fonts (Neat, Script, Doodle, Marker), text sizes and ink colors
 - Washi tape in 6 patterns; 20 illustrated stickers
+- Illustrated paper (ruled, kraft, pink dots, airmail, watercolor, mint grid, Valentine), wax seals and stamps
 - Paper styles and colors (incl. kraft and lilac), undo, autosaved draft
 - Save any card as a 1080x1350 PNG (share, download or press-and-hold)
 - Seal animation, mailbox, envelope-opening animation

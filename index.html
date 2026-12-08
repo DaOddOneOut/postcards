@@ -66,6 +66,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .p-grid{background-image:linear-gradient(rgba(70,95,160,.16) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(70,95,160,.16) 1.5px,transparent 1.5px);background-size:6cqw 6cqw}
 .p-dots{background-image:radial-gradient(circle,rgba(70,95,160,.35) 1.4px,transparent 1.9px);background-size:5cqw 5cqw}
 .board.grab{touch-action:none}
+.board.img{background-size:cover;background-position:center}
+.board.img::after{display:none}
 .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:14cqw;font:5.4cqw/1.3 'Patrick Hand',cursive;color:#7a746c}
 .it{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));font-size:var(--fs);touch-action:none;cursor:grab;backface-visibility:hidden}
 .it:focus{outline:none}
@@ -118,6 +120,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ctx .grp{gap:6px}.ctx .lbl{font:700 16px Gaegu,cursive;min-width:42px;align-self:center}
 .ctx .sep{width:2px;align-self:stretch;background:color-mix(in srgb,var(--line) 18%,transparent);margin:2px 2px}
 @keyframes pop2{from{transform:translateY(-6px);opacity:0}}
+.swrow{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity}
+.swrow button{flex:none;width:54px;height:64px;border-radius:10px;border:2px solid transparent;background:color-mix(in srgb,var(--line) 7%,transparent);padding:3px;scroll-snap-align:start;display:grid;place-items:center;font-size:11px;font-weight:800}
+.swrow button.on{border-color:var(--line);background:color-mix(in srgb,var(--line) 14%,transparent)}
+.swrow img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.swrow .pt{width:100%;height:100%;border-radius:6px;background-size:cover;background-position:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.pp .subh{margin:12px 0 4px}
 .pp{border-top:2px dashed color-mix(in srgb,var(--line) 20%,transparent);margin-top:12px;padding-top:2px}
 .more{position:absolute;right:0;bottom:calc(100% + 8px);left:0;background:var(--tray);border:2px solid var(--line);border-radius:14px;padding:6px;display:grid;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:5}
 .more button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:15px;text-align:left}
@@ -168,8 +176,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     </div>
     <input type="file" id="file" accept="image/*" hidden>
     <div class="pp" id="paperPanel" hidden>
-      <div class="row"><b>style</b><span id="styles" style="display:contents"></span></div>
-      <div class="row"><b>color</b><span id="papers" style="display:contents"></span></div>
+      <p class="subh">paper</p><div class="swrow" id="bgs"></div>
+      <div id="plainOpts"><div class="row"><b>lines</b><span id="styles" style="display:contents"></span></div>
+      <div class="row"><b>color</b><span id="papers" style="display:contents"></span></div></div>
+      <p class="subh">wax seal</p><div class="swrow" id="seals"></div>
+      <p class="subh">stamp</p><div class="swrow" id="stamps"></div>
     </div>
     <div class="actions">
       <button class="ib" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -191,11 +202,16 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .envbtn{background:none;border:0;padding:0;text-align:left;color:#fff}
 .envbtn .e{position:relative;aspect-ratio:1.45;transform:rotate(var(--r));transition:transform .2s}
 .envbtn:hover .e{transform:rotate(0) translateY(-3px)}
-.envbtn svg{width:100%;height:100%;display:block;filter:url(#rough)}
+.envbtn .e>img{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
+.envbtn .e{aspect-ratio:760/569!important}
+.envbtn .ts{width:20%!important;left:40%!important;top:56%!important;z-index:2}
+.envbtn .tf{z-index:1}
+.stamp.art{background:none;outline:0;box-shadow:none;padding:0;width:26%;aspect-ratio:auto;z-index:3;transform:rotate(4deg)}
+.stamp{z-index:3}
 .stamp{position:absolute;right:7%;top:9%;width:24%;aspect-ratio:.82;background:#fff;padding:3px;outline:2px dashed #fff;outline-offset:-1px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .stamp img{width:100%;height:100%;object-fit:cover;display:block}
 .stamp img.fit{object-fit:contain;padding:2px}
-.toline{position:absolute;left:12%;bottom:16%;right:12%;font:clamp(15px,4.4vw,20px)/1.1 'Patrick Hand',cursive;color:#1f1d1a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.toline{z-index:3;position:absolute;left:12%;bottom:10%;right:12%;font:clamp(15px,4.4vw,20px)/1.1 'Patrick Hand',cursive;color:#1f1d1a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .tag{display:inline-block;font:800 11px Nunito,sans-serif;background:#ffd447;color:#1f1d1a;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 .tag.in{background:#fff;color:#1f2f8a}
 .linkbox{width:100%;min-height:46px;border:2px dashed var(--line);border-radius:12px;padding:0 12px;font-size:15px;background:transparent}
@@ -214,16 +230,18 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 
 <style>
 .ov{position:fixed;inset:0;z-index:50;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto}
-.env{position:relative;width:min(78vw,330px);aspect-ratio:1.45;perspective:700px;margin-top:22vh}
+.env{position:relative;width:min(78vw,330px);aspect-ratio:760/569;perspective:700px;margin-top:22vh}
 .env .flap svg{filter:none}
 .env>*{position:absolute;inset:0}
-.env svg{width:100%;height:100%;filter:url(#rough)}
-.mini{inset:8% 9% auto;height:84%;background:#fffdf7 repeating-linear-gradient(transparent 0 14px,rgba(70,95,160,.25) 14px 15px);border-radius:4px;z-index:2;transform:translateY(-118%) rotate(-3deg)}
+.env img{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none}
+.env .flap{inset:0 0 auto 0;filter:drop-shadow(0 2px 0 rgba(0,0,0,.08))}
+.env .front{inset:auto 0 0 0}
+.mini{inset:7% 9% auto;height:84%;background-size:cover!important;background:#fffdf7 repeating-linear-gradient(transparent 0 14px,rgba(70,95,160,.25) 14px 15px);border-radius:4px;z-index:2;transform:translateY(-118%) rotate(-3deg)}
 .mini i{position:absolute;width:38%;aspect-ratio:1;top:10%;right:8%;background:#f7c6d0;transform:rotate(6deg)}
 .mini b{position:absolute;width:34%;aspect-ratio:.85;top:18%;left:10%;background:#fff;border:5px solid #fff;outline:1px solid #ddd;background:#9fd3f0;transform:rotate(-7deg)}
 .front{z-index:3}
 .flap{z-index:1;transform-origin:50% 0;transform:rotateX(180deg)}
-.wax{z-index:5;inset:auto;left:50%;top:50%;width:22%;aspect-ratio:1;margin:-11% 0 0 -11%;transform:scale(0)}
+.wax{z-index:5;inset:auto;left:50%;top:66%;width:24%;aspect-ratio:1;margin:-11% 0 0 -11%;transform:scale(0)}
 .play .mini{animation:tuck .7s .15s cubic-bezier(.5,0,.3,1) forwards}
 .play .flap{animation:close .5s .9s ease-in forwards}
 .play .wax{animation:pop .4s 1.35s cubic-bezier(.3,1.6,.5,1) forwards}
@@ -236,7 +254,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .reader .from{font:700 26px Gaegu,cursive;color:#fff;margin:0 0 12px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .reader .from small{font:14px Nunito,sans-serif;color:rgba(255,255,255,.8)}
 .reader .board{animation:rise .6s cubic-bezier(.2,.9,.3,1.15) both;touch-action:auto}
-.reader .env{margin:14vh auto 0;cursor:pointer}
+.reader .env{margin:calc(8vh + min(58vw,250px)) auto 0;cursor:pointer}
 .opening .flap{transform:rotateX(0);z-index:4;animation:open .55s .4s ease-in-out forwards}
 .opening .wax{transform:scale(1);animation:crack .4s .05s ease-in forwards}
 .opening .mini{transform:translateY(0);animation:pull .7s .95s cubic-bezier(.3,0,.2,1) forwards}
@@ -277,6 +295,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 const $=s=>document.querySelector(s);
 const NOTE=['#fde58a','#f7c6d0','#bfe0f5','#c9ebc8','#ddd0f4'];
 const PAPER={white:'#fffdf7',butter:'#fdf3d0',blush:'#fbe4e6',sky:'#e4f0fa',mint:'#e7f3e3',lilac:'#ece4f7',kraft:'#dcc296'};
+const BGS={ruled:'Ruled',kraft:'Kraft',pinkdots:'Pink dots',airmail:'Airmail',watercolor:'Watercolor',mintgrid:'Mint grid',valentine:'Valentine'};
+const SEALS=['heart','red','gold','navy','green','purple','pink'];
+const STAMPS=['auto','island','city','mountain','coffee','rainbow','guyana','valentine'];
+const sealSrc=k=>`art/seal-${SEALS.includes(k)?k:'heart'}.webp`;
+const bgSrc=k=>BGS[k]?`art/paper-${k}.webp`:'';
 const FONTS={neat:['Neat',"'Patrick Hand'",1],script:['Script',"'Caveat'",1.22],doodle:['Doodle',"'Gaegu'",1.12],marker:['Marker',"'Permanent Marker'",.82]};
 const TSZ={s:['S',.82],m:['M',1],l:['L',1.25]};
 const INKS=['#1f1d1a','#2346d8','#d23b5b','#6b3fb8','#2f7d4f'];
@@ -314,7 +337,7 @@ const sample=()=>({to:'rach',from:'b',paper:'white',style:'lines',items:[
  {id:uid(),type:'sticker',x:80,y:17,w:22,r:10,z:3,kind:'stamp'},
  {id:uid(),type:'sticker',x:22,y:76,w:18,r:-12,z:4,kind:'heart'},
  {id:uid(),type:'sticker',x:42,y:88,w:14,r:0,z:5,kind:'sparkle'}],sample:true});
-const blank=c=>({to:'',from:c?.from||'',paper:c?.paper||'white',style:c?.style||'lines',items:[]});
+const blank=c=>({to:'',from:c?.from||'',paper:c?.paper||'white',style:c?.style||'lines',bg:c?.bg||'',seal:c?.seal||'heart',stamp:'auto',items:[]});
 
 let card=store.get(K.draft,null)||sample();
 let box=store.get(K.box,[]);
@@ -338,8 +361,10 @@ function itemHTML(it,ed){
  return `<div class="it ${it.type}${it.locked?' locked':''}${ed&&sel===it.id?' sel':''}" data-id="${esc(it.id)}" style="${st}"${ed?' tabindex="0"':''}>${inner}${ed&&it.locked?`<span class="lk" aria-label="locked">${IC.lock}</span>`:''}</div>`;
 }
 function paintBoard(el,c,ed){
- el.className='board p-'+(STYLES.includes(c.style)?c.style:'plain');
+ const bg=bgSrc(c.bg);
+ el.className='board '+(bg?'img':'p-'+(STYLES.includes(c.style)?c.style:'plain'));
  el.style.setProperty('--paper',PAPER[c.paper]||PAPER.white);
+ el.style.backgroundImage=bg?`url(${bg})`:'';
  el.innerHTML=c.items.map(i=>itemHTML(i,ed)).join('')+(ed&&!c.items.length&&!(c.ink||[]).length?'<div class="empty">A blank card. Add a note, a polaroid or a sticker below.</div>':'')+inkSVG(c);
 }
 const IC={
@@ -381,6 +406,10 @@ function render(){
  $('#addDraw').classList.toggle('on',drawing);
  for(const k of['to','from']){const i=$('#'+k);if(document.activeElement!==i)i.value=card[k]||''}
  $('#sampleNote').hidden=!card.sample;
+ $('#bgs').innerHTML=`<button data-bg=""${!card.bg?' class="on"':''} aria-label="Plain paper"><div class="pt" style="background:${PAPER[card.paper]||PAPER.white}"></div></button>`+Object.entries(BGS).map(([k,n])=>`<button data-bg="${k}"${card.bg===k?' class="on"':''} aria-label="${n} paper"><div class="pt" style="background-image:url(${bgSrc(k)})"></div></button>`).join('');
+ $('#plainOpts').hidden=!!card.bg;
+ $('#seals').innerHTML=SEALS.map(k=>`<button data-seal="${k}"${(card.seal||'heart')===k?' class="on"':''} aria-label="${k} wax seal"><img src="${sealSrc(k)}" alt=""></button>`).join('');
+ $('#stamps').innerHTML=STAMPS.map(k=>`<button data-stamp="${k}"${(card.stamp||'auto')===k?' class="on"':''} aria-label="${k} stamp">${k==='auto'?'photo':`<img src="art/stamp-${k}.webp" alt="">`}</button>`).join('');
  $('#styles').innerHTML=STYLES.map(s=>`<button class="chip${card.style===s?' on':''}" data-s="${s}">${s}</button>`).join('');
  $('#papers').innerHTML=Object.entries(PAPER).map(([k,v])=>`<button class="sw${card.paper===k?' on':''}" data-p="${k}" style="background:${v}" aria-label="${k} paper"></button>`).join('');
  $('#undo').disabled=!hist.length;
@@ -593,6 +622,9 @@ const closeMore=()=>{$('#moreMenu').hidden=true;$('#moreBtn').setAttribute('aria
 $('#moreBtn').onclick=e=>{e.stopPropagation();const m=$('#moreMenu');m.hidden=!m.hidden;$('#moreBtn').setAttribute('aria-expanded',!m.hidden);renderSel()};
 document.addEventListener('click',e=>{if(!e.target.closest('#moreMenu,#moreBtn'))closeMore()});
 $('#lockAllBtn').onclick=()=>{closeMore();act(card.items.some(i=>i.locked)?'unlockall':'lockall')};
+$('#bgs').onclick=e=>{const b=e.target.closest('[data-bg]');if(b)change(()=>card.bg=b.dataset.bg)};
+$('#seals').onclick=e=>{const b=e.target.closest('[data-seal]');if(b)change(()=>card.seal=b.dataset.seal)};
+$('#stamps').onclick=e=>{const b=e.target.closest('[data-stamp]');if(b)change(()=>card.stamp=b.dataset.stamp)};
 $('#styles').onclick=e=>{const b=e.target.closest('[data-s]');if(b)change(()=>card.style=b.dataset.s)};
 $('#papers').onclick=e=>{const b=e.target.closest('[data-p]');if(b)change(()=>card.paper=b.dataset.p)};
 for(const k of['to','from'])$('#'+k).addEventListener('input',e=>{card[k]=e.target.value;saveDraft()});
@@ -600,10 +632,10 @@ $('#undo').onclick=()=>{if(!hist.length)return;card=JSON.parse(hist.pop());sel=n
 $('#clear').onclick=()=>{closeMore();if(card.items.length||(card.ink||[]).length)change(()=>{card.items=[];card.ink=[];sel=null});toast('Cleared. Undo brings it back.')};
 $('#startFresh').onclick=()=>change(()=>{card=blank();sel=null});
 
-const envSVG=(fill='#fff8ec')=>`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="141" height="96" rx="4" fill="${fill}" stroke="#1f1d1a" stroke-width="2.6"/><path d="M2 40l70 32 71-32" fill="none" stroke="#1f1d1a" stroke-width="2" opacity=".35"/></svg>`;
-const pocket=`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="141" height="96" rx="4" fill="#fbf0dc" stroke="#1f1d1a" stroke-width="2.6"/><path d="M4 96l68.5-44L141 96" fill="none" stroke="#1f1d1a" stroke-width="2" opacity=".35"/></svg>`;
-const flap=`<svg viewBox="0 0 145 100" preserveAspectRatio="none" aria-hidden="true"><path d="M2.5 2.5h140L72.5 64z" fill="#f6e6c8" stroke="#1f1d1a" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
-const wax=`<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3c6 4 10 1 14 6s9 6 9 12-3 9-1 15-4 10-9 12-7 7-13 7-10-6-15-8-8-8-8-14 3-8 1-13 4-10 9-11 7-6 13-6z" fill="#e04b6b" stroke="#1f1d1a" stroke-width="2"/><path d="M30 42c-9-6-12-11-10-15s7-3 10 1c3-4 8-5 10-1s-1 9-10 15z" fill="#fff"/></svg>`;
+const envSVG=()=>`<img src="art/env-back.webp" alt="" draggable="false">`;
+const pocket=`<img src="art/env-pocket.webp" alt="" draggable="false">`;
+const flap=`<img src="art/env-flap.webp" alt="" draggable="false">`;
+const waxImg=k=>`<img src="${sealSrc(k)}" alt="" draggable="false">`;
 
 let sealing=false;
 $('#sealBtn').onclick=async()=>{
@@ -613,7 +645,7 @@ $('#sealBtn').onclick=async()=>{
  const entry={id:uid(),to:(card.to||'').trim(),from:(card.from||'').trim(),created:new Date().toISOString(),card:JSON.parse(JSON.stringify({...card,sample:false}))};
  const ph=entry.card.items.find(x=>x.type==='photo'),nt=entry.card.items.find(x=>x.type==='note');
  const ov=$('#sealOv');
- ov.innerHTML=`<div class="env"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[entry.card.paper]||PAPER.white}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:'display:none'}"></b><i style="${nt?`background:${esc(nt.color)}`:'display:none'}"></i></div><div class="front">${pocket}</div><div class="wax">${wax}</div></div><p class="ovmsg">Sealed${entry.to?' for '+esc(entry.to):''}! It’s in your mailbox.</p>`;
+ ov.innerHTML=`<div class="env"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[entry.card.paper]||PAPER.white};${entry.card.bg?`background-image:url(${bgSrc(entry.card.bg)})`:''}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:'display:none'}"></b><i style="${nt?`background:${esc(nt.color)}`:'display:none'}"></i></div><div class="front">${pocket}</div><div class="wax">${waxImg(entry.card.seal)}</div></div><p class="ovmsg">Sealed${entry.to?' for '+esc(entry.to):''}! It’s in your mailbox.</p>`;
  ov.hidden=false;
  requestAnimationFrame(()=>ov.firstElementChild.classList.add('play'));
  box.unshift(entry);
@@ -630,8 +662,10 @@ function renderBox(){
  if(!box.length){L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
  L.innerHTML='<div class="grid">'+box.map((p,i)=>{
   const ph=p.card.items.find(x=>x.type==='photo'),sk=p.card.items.find(x=>x.type==='sticker');
-  const st=ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
-  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${envSVG()}<div class="stamp">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>${p.received?'<b class="tag in">received</b>':p.sentId?'<b class="tag">sent</b>':''}from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
+  const sp=p.card.stamp&&p.card.stamp!=='auto'&&STAMPS.includes(p.card.stamp);
+  const st=sp?`<img src="art/stamp-${p.card.stamp}.webp" alt="">`:ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
+  const art=p.card.bg==='valentine'?`<img class="eb" src="art/envelope-valentine.webp" alt="">`:`${envSVG()}<img class="tf" src="art/env-flap.webp" alt=""><img class="ts" src="${sealSrc(p.card.seal)}" alt="">`;
+  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>${p.received?'<b class="tag in">received</b>':p.sentId?'<b class="tag">sent</b>':''}from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
  }).join('')+'</div>';
 }
 $('#boxList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openCard(+b.dataset.i)});
@@ -640,7 +674,7 @@ function openCard(i){
  const ov=$('#readOv');
  const ph=p.card.items.find(x=>x.type==='photo'),nt=p.card.items.find(x=>x.type==='note');
  ov.innerHTML=`<div class="reader"><p class="from"><span>to ${esc(p.to||'someone special')}, from ${esc(p.from||'you')}</span><small>${fmt(p.created)}</small></p>
- <div class="env opening" id="oe" role="button" aria-label="Open postcard"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[p.card.paper]||PAPER.white}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:''}"></b><i style="${nt?`background:${esc(nt.color)}`:''}"></i></div><div class="front">${pocket}</div><div class="wax">${wax}</div></div>
+ <div class="env opening" id="oe" role="button" aria-label="Open postcard"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[p.card.paper]||PAPER.white};${p.card.bg?`background-image:url(${bgSrc(p.card.bg)})`:''}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:''}"></b><i style="${nt?`background:${esc(nt.color)}`:''}"></i></div><div class="front">${pocket}</div><div class="wax">${waxImg(p.card.seal)}</div></div>
  <p class="tapskip" id="skip">Tap to skip</p>
  <div id="rbody" hidden><div class="board" id="rb"></div><div class="rbtns">${p.received?'<button class="pri" id="rBack">Write back</button>':`<button class="pri" id="rSend">${p.sentId?'Send link':'Send to a friend'}</button>`}<button id="rClose">Back to mailbox</button><button id="rCopy">Edit a copy</button><button id="rSave">Save image</button><button class="del" id="rDel">Delete</button></div></div></div>`;
  paintBoard($('#rb'),p.card,false);
@@ -752,11 +786,13 @@ async function cardToCanvas(c,W=1080){
  const H=Math.round(W*1.25),cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d'),u=W/100,px=W/360;
  try{await Promise.all(["Patrick Hand","Caveat","Gaegu","Permanent Marker"].map(f=>document.fonts.load(`40px '${f}'`)))}catch(e){}
  ctx.fillStyle=PAPER[c.paper]||PAPER.white;ctx.fillRect(0,0,W,H);
+ const bgi=bgSrc(c.bg);if(bgi){try{const im=await loadImg(bgi),sc=Math.max(W/im.naturalWidth,H/im.naturalHeight);ctx.drawImage(im,(W-im.naturalWidth*sc)/2,(H-im.naturalHeight*sc)/2,im.naturalWidth*sc,im.naturalHeight*sc)}catch(e){}}
+ if(!bgi){
  ctx.strokeStyle='rgba(70,95,160,.22)';ctx.lineWidth=1.5*px;
  if(c.style==='lines'){for(let y=6*u;y<H;y+=6*u){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
  if(c.style==='grid'){ctx.strokeStyle='rgba(70,95,160,.16)';for(let y=0;y<H;y+=6*u){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}for(let x=0;x<W;x+=6*u){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}}
  if(c.style==='dots'){ctx.fillStyle='rgba(70,95,160,.35)';for(let y=2.5*u;y<H;y+=5*u)for(let x=2.5*u;x<W;x+=5*u){ctx.beginPath();ctx.arc(x,y,1.5*px,0,7);ctx.fill()}}
- ctx.strokeStyle='rgba(31,29,26,.18)';ctx.lineWidth=2*px;rrect(ctx,3*u,3*u,W-6*u,H-6*u,4*px);ctx.stroke();
+ ctx.strokeStyle='rgba(31,29,26,.18)';ctx.lineWidth=2*px;rrect(ctx,3*u,3*u,W-6*u,H-6*u,4*px);ctx.stroke();}
  for(const it of [...c.items].sort((a,b)=>a.z-b.z)){
   const w=it.w*u,fs=it.w*.1*u;
   ctx.save();ctx.translate(it.x/100*W,it.y/100*H);ctx.rotate((it.r||0)*Math.PI/180);
