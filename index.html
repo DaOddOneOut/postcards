@@ -496,13 +496,13 @@ function render(){
  $('#sampleNote').hidden=!card.sample;
  const SET=SETS[getSet()];
  $('#ppSets').innerHTML=setChips('ppS',getSet());
- $('#bgs').innerHTML=`<button data-bg=""${!card.bg?' class="on"':''} aria-label="Plain paper"><div class="pt" style="background:${PAPER[card.paper]||PAPER.white}"></div></button>`+Object.entries(BGS).filter(([k])=>SET.bg.includes(k)||card.bg===k).map(([k,n])=>`<button data-bg="${k}"${card.bg===k?' class="on"':''} aria-label="${n} paper"><div class="pt" style="background-image:url(${bgSrc(k)})"></div></button>`).join('');
+ $('#bgs').innerHTML=`<button data-bg=""${!card.bg?' class="on"':''} aria-label="Plain paper"><div class="pt" style="background:${PAPER[card.paper]||PAPER.white}"></div></button>`+SET.bg.filter(k=>BGS[k]).map(k=>[k,BGS[k]]).map(([k,n])=>`<button data-bg="${k}"${card.bg===k?' class="on"':''} aria-label="${n} paper"><div class="pt" style="background-image:url(${bgSrc(k)})"></div></button>`).join('');
  $('#plainOpts').hidden=!!card.bg;
  $('#fxs').innerHTML=Object.entries(FX).map(([k,[n]])=>`<button class="chip${(card.fx||'none')===k?' on':''}" data-fx="${k}">${n}</button>`).join('');
  $('#envcols').innerHTML=Object.entries(ENVCOL).map(([k,v])=>`<button data-ec="${k}"${(card.envColor||'cream')===k?' class="on"':''} aria-label="${k} envelope"><div class="ec" style="background:${v||'#fbf0dc'}"></div></button>`).join('');
  if(document.activeElement!==$('#envNote'))$('#envNote').value=card.envNote||'';
- $('#seals').innerHTML=SEALS.filter(k=>SET.seals.includes(k)||(card.seal||'heart')===k).map(k=>`<button data-seal="${k}"${(card.seal||'heart')===k?' class="on"':''} aria-label="${k} wax seal"><img src="${sealSrc(k)}" alt=""></button>`).join('');
- $('#stamps').innerHTML=STAMPS.filter(k=>SET.stamps.includes(k)||(card.stamp||'auto')===k).map(k=>`<button data-stamp="${k}"${(card.stamp||'auto')===k?' class="on"':''} aria-label="${k} stamp">${k==='auto'?'photo':`<img src="art/stamp-${k}.webp" alt="">`}</button>`).join('');
+ $('#seals').innerHTML=SET.seals.filter(k=>SEALS.includes(k)).map(k=>`<button data-seal="${k}"${(card.seal||'heart')===k?' class="on"':''} aria-label="${k} wax seal"><img src="${sealSrc(k)}" alt=""></button>`).join('');
+ $('#stamps').innerHTML=SET.stamps.filter(k=>STAMPS.includes(k)).map(k=>`<button data-stamp="${k}"${(card.stamp||'auto')===k?' class="on"':''} aria-label="${k} stamp">${k==='auto'?'photo':`<img src="art/stamp-${k}.webp" alt="">`}</button>`).join('');
  $('#styles').innerHTML=STYLES.map(s=>`<button class="chip${card.style===s?' on':''}" data-s="${s}">${s}</button>`).join('');
  $('#papers').innerHTML=Object.entries(PAPER).map(([k,v])=>`<button class="sw${card.paper===k?' on':''}" data-p="${k}" style="background:${v}" aria-label="${k} paper"></button>`).join('');
  $('#undo').disabled=!hist.length;
