@@ -20,6 +20,7 @@ A hand-drawn postcard maker by RT.Animation. Decorate a paper card with polaroid
 - **Open-on dates**: pick a date when sending; the recipient sees a sealed envelope with a countdown until then.
 - **Voice notes**: record up to 20 s; shows as a cassette sticker that plays when tapped.
 - **Templates**: Birthday, Valentine, Christmas, Guyana, Thinking of you.
+- **Birthday, Thank you, Get well, Travel sets**: 16 stickers + 4 papers each, plus seals, stamps, envelopes and templates.
 - **Christmas set**: 20 stickers, 4 papers, 3 wax seals, 2 stamps, red snowflake envelope.
 
 - **Backup**: optional Google sign-in syncs the mailbox across devices (Firestore `users/{uid}/box`).
