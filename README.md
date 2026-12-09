@@ -26,6 +26,7 @@ A hand-drawn postcard maker by RT.Animation. Decorate a paper card with polaroid
 - **Opened receipts**: sender sees when the card was opened (Firestore `opened/{id}`).
 - **Envelope**: 7 colors and a handwritten note on the front.
 - **Just text**: write straight on the card (sticky-note style off), up to XL.
+- **Opening effects**: confetti, hearts, snow, sparkles or a developing polaroid when the card is opened.
 - **First-run tips**, re-openable from the ⋯ menu.
 - Not indexed by search engines (`noindex`).
 

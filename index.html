@@ -156,6 +156,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .swrow img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .swrow .pt{width:100%;height:100%;border-radius:6px;background-size:cover;background-position:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .pp .subh{margin:12px 0 4px}
+.fxrow{display:flex;flex-wrap:wrap;gap:6px}
+.fxc{position:fixed;inset:0;width:100%;height:100%;z-index:85;pointer-events:none}
+.pf.dev img{animation:develop 3.4s ease-out backwards}
+.pf.dev{position:relative}.pf.dev::after{content:"";position:absolute;inset:0;background:#f4f1ea;animation:devfade 3.4s ease-out forwards;pointer-events:none}
+@keyframes develop{from{filter:sepia(.6) saturate(.2) contrast(.5) brightness(1.4) blur(1.5px)}}
+@keyframes devfade{0%{opacity:.95}35%{opacity:.6}100%{opacity:0}}
 .envin{width:100%;min-height:44px;border:2px dashed var(--line);border-radius:12px;padding:0 12px;background:transparent;font:20px 'Caveat',cursive;margin-top:6px}
 .swrow .ec{width:100%;height:70%;border-radius:6px;border:2px solid #1f1d1a}
 .setchips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px}.setchips .chip{flex:none}
@@ -222,6 +228,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
       <p class="subh">stamp</p><div class="swrow" id="stamps"></div>
       <p class="subh">envelope</p><div class="swrow" id="envcols"></div>
       <input class="envin" id="envNote" maxlength="36" placeholder="write on the envelope (optional)" autocomplete="off">
+      <p class="subh">opening effect</p><div class="fxrow" id="fxs"></div>
     </div>
     <div class="actions">
       <button class="ib" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -491,6 +498,7 @@ function render(){
  $('#ppSets').innerHTML=setChips('ppS',getSet());
  $('#bgs').innerHTML=`<button data-bg=""${!card.bg?' class="on"':''} aria-label="Plain paper"><div class="pt" style="background:${PAPER[card.paper]||PAPER.white}"></div></button>`+Object.entries(BGS).filter(([k])=>SET.bg.includes(k)||card.bg===k).map(([k,n])=>`<button data-bg="${k}"${card.bg===k?' class="on"':''} aria-label="${n} paper"><div class="pt" style="background-image:url(${bgSrc(k)})"></div></button>`).join('');
  $('#plainOpts').hidden=!!card.bg;
+ $('#fxs').innerHTML=Object.entries(FX).map(([k,[n]])=>`<button class="chip${(card.fx||'none')===k?' on':''}" data-fx="${k}">${n}</button>`).join('');
  $('#envcols').innerHTML=Object.entries(ENVCOL).map(([k,v])=>`<button data-ec="${k}"${(card.envColor||'cream')===k?' class="on"':''} aria-label="${k} envelope"><div class="ec" style="background:${v||'#fbf0dc'}"></div></button>`).join('');
  if(document.activeElement!==$('#envNote'))$('#envNote').value=card.envNote||'';
  $('#seals').innerHTML=SEALS.filter(k=>SET.seals.includes(k)||(card.seal||'heart')===k).map(k=>`<button data-seal="${k}"${(card.seal||'heart')===k?' class="on"':''} aria-label="${k} wax seal"><img src="${sealSrc(k)}" alt=""></button>`).join('');
@@ -719,6 +727,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#moreMenu,#moreBtn')
 $('#tipsBtn').onclick=()=>{closeMore();onboarding(true)};
 $('#lockAllBtn').onclick=()=>{closeMore();act(card.items.some(i=>i.locked)?'unlockall':'lockall')};
 $('#ppSets').onclick=e=>{const b=e.target.closest('[data-set]');if(!b)return;pickSet(b.dataset.set);render()};
+$('#fxs').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;change(()=>card.fx=b.dataset.fx);playFx(b.dataset.fx,board);if(b.dataset.fx!=='none')toast(b.dataset.fx==='develop'?'Photos will develop as the card opens.':'This plays when your friend opens the card.')};
 $('#envcols').onclick=e=>{const b=e.target.closest('[data-ec]');if(b)change(()=>card.envColor=b.dataset.ec)};
 $('#envNote').addEventListener('input',e=>{card.envNote=e.target.value;saveDraft()});
 $('#bgs').onclick=e=>{const b=e.target.closest('[data-bg]');if(b)change(()=>card.bg=b.dataset.bg)};
@@ -783,7 +792,7 @@ function openCard(i){
  $('#rb').onclick=e=>{const el=e.target.closest('.voice');if(!el)return;const it=p.card.items.find(x=>x.id===el.dataset.id);if(it)playVoice(it,el)};
  ov.hidden=false;
  let shown=false,t1,t2;
- const reveal=()=>{if(shown)return;shown=true;markOpened(p);clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;$('#rClose').focus()};
+ const reveal=()=>{if(shown)return;shown=true;markOpened(p);setTimeout(()=>playFx(p.card.fx,$('#rb')),250);clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;$('#rClose').focus()};
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(reduce)reveal();
  else{t1=setTimeout(()=>$('#oe')?.classList.add('out'),1750);t2=setTimeout(reveal,2100);$('#oe').onclick=reveal;$('#skip').onclick=reveal}
@@ -863,13 +872,13 @@ function lockedView(p){
 const PH='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="#e9e4da"/><rect x="95" y="105" width="110" height="80" rx="12" fill="none" stroke="#8a8378" stroke-width="8"/><circle cx="150" cy="145" r="22" fill="none" stroke="#8a8378" stroke-width="8"/><path d="M125 105l10-16h30l10 16" fill="none" stroke="#8a8378" stroke-width="8" stroke-linejoin="round"/><text x="150" y="228" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#8a8378">hold to add photo</text></svg>`);
 const tS=(kind,x,y,w,r)=>({type:'sticker',kind,x,y,w,r}),tN=(text,color,x,y,w,r,o={})=>({type:'note',text,color,x,y,w,r,...o}),tT=(pat,color,x,y,w,r)=>({type:'tape',pat,color,x,y,w,r}),tP=(x,y,w,r,caption)=>({type:'photo',src:PH,caption,x,y,w,r,filter:'none'});
 const TEMPLATES=[
- {name:'Birthday',bg:'pinkdots',seal:'gold',stamp:'rainbow',items:[tS('balloons',22,18,28,-8),tP(64,30,46,5,'the birthday star'),tN('Happy birthday!!\nhope your day is as sweet as you are','#fde58a',36,64,50,-4,{font:'doodle',ts:'l',ink:'#d23b5b'}),tS('cupcake',80,70,22,8),tS('confetti',78,90,20,-6),tT('stripe','#ddd0f4',64,8,30,4)]},
- {name:'Valentine',bg:'valentine',seal:'red',stamp:'valentine',items:[tP(38,34,48,-5,'my favorite person'),tN('be mine?','#f7c6d0',68,64,42,6,{font:'script',ts:'l',ink:'#d23b5b'}),tS('heart',76,22,22,10),tS('heart',20,76,16,-12),tS('envelope',40,84,22,-4),tT('stripe','#f7a8c4',38,12,28,-6)]},
- {name:'Christmas',bg:'xmas-lights',seal:'tree',stamp:'sleigh',items:[tS('xm-tree',22,30,26,-6),tN('Merry Christmas\n& happy new year!','#fffdf7',64,26,50,4,{font:'doodle',ink:'#c0392b'}),tP(36,64,42,-5,'home for the holidays'),tS('xm-snowman',78,64,24,6),tS('xm-cocoa',80,88,18,-4),tS('xm-gift',14,88,18,8),tS('xm-snowflake',56,88,12,0),tT('stripe','#f7a8c4',62,16,26,-4)]},
- {name:'Guyana',bg:'airmail',seal:'gold',stamp:'guyana',items:[tS('guyana',24,16,26,-8),tN('Greetings from\nthe Land of Many Waters','#fffdf7',62,24,52,4,{font:'marker',ink:'#2f7d4f'}),tP(38,58,48,-4,'home sweet home'),tS('hibiscus',78,62,24,10),tS('island',76,86,24,-6),tS('sun',16,86,18,0)]},
- {name:'Thinking of you',bg:'ruled',seal:'navy',stamp:'coffee',items:[tN('thinking of you today.\ncoffee soon?','#bfe0f5',50,30,58,-3,{font:'neat',ts:'l',ink:'#2346d8'}),tS('coffee',24,66,24,-6),tS('plane',66,64,30,8),tS('journal',72,86,22,4),tT('dots','#9fd3f0',50,12,30,-3)]}
+ {name:'Birthday',fx:'confetti',bg:'pinkdots',seal:'gold',stamp:'rainbow',items:[tS('balloons',22,18,28,-8),tP(64,30,46,5,'the birthday star'),tN('Happy birthday!!\nhope your day is as sweet as you are','#fde58a',36,64,50,-4,{font:'doodle',ts:'l',ink:'#d23b5b'}),tS('cupcake',80,70,22,8),tS('confetti',78,90,20,-6),tT('stripe','#ddd0f4',64,8,30,4)]},
+ {name:'Valentine',fx:'hearts',bg:'valentine',seal:'red',stamp:'valentine',items:[tP(38,34,48,-5,'my favorite person'),tN('be mine?','#f7c6d0',68,64,42,6,{font:'script',ts:'l',ink:'#d23b5b'}),tS('heart',76,22,22,10),tS('heart',20,76,16,-12),tS('envelope',40,84,22,-4),tT('stripe','#f7a8c4',38,12,28,-6)]},
+ {name:'Christmas',fx:'snow',bg:'xmas-lights',seal:'tree',stamp:'sleigh',items:[tS('xm-tree',22,30,26,-6),tN('Merry Christmas\n& happy new year!','#fffdf7',64,26,50,4,{font:'doodle',ink:'#c0392b'}),tP(36,64,42,-5,'home for the holidays'),tS('xm-snowman',78,64,24,6),tS('xm-cocoa',80,88,18,-4),tS('xm-gift',14,88,18,8),tS('xm-snowflake',56,88,12,0),tT('stripe','#f7a8c4',62,16,26,-4)]},
+ {name:'Guyana',fx:'confetti',bg:'airmail',seal:'gold',stamp:'guyana',items:[tS('guyana',24,16,26,-8),tN('Greetings from\nthe Land of Many Waters','#fffdf7',62,24,52,4,{font:'marker',ink:'#2f7d4f'}),tP(38,58,48,-4,'home sweet home'),tS('hibiscus',78,62,24,10),tS('island',76,86,24,-6),tS('sun',16,86,18,0)]},
+ {name:'Thinking of you',fx:'sparkles',bg:'ruled',seal:'navy',stamp:'coffee',items:[tN('thinking of you today.\ncoffee soon?','#bfe0f5',50,30,58,-3,{font:'neat',ts:'l',ink:'#2346d8'}),tS('coffee',24,66,24,-6),tS('plane',66,64,30,8),tS('journal',72,86,22,4),tT('dots','#9fd3f0',50,12,30,-3)]}
 ];
-function tplCard(t,keep){return{to:keep?.to||'',from:keep?.from||'',paper:'white',style:'plain',bg:t.bg,seal:t.seal,stamp:t.stamp,items:t.items.map((it,i)=>({...it,id:uid(),z:i+1}))}}
+function tplCard(t,keep){return{fx:t.fx||'none',to:keep?.to||'',from:keep?.from||'',paper:'white',style:'plain',bg:t.bg,seal:t.seal,stamp:t.stamp,items:t.items.map((it,i)=>({...it,id:uid(),z:i+1}))}}
 function templateSheet(){
  sheetIn.innerHTML=`<h3>Start from a template</h3><p class="hint2" style="text-align:left;font-size:15px">Pick one, then make it yours. Long-press the photo spots to add your pictures.</p><div class="tpls">${TEMPLATES.map((t,i)=>`<button data-tp="${i}"><div class="board tplb" id="tp${i}"></div><span>${esc(t.name)}</span></button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
  sheet.hidden=false;
@@ -1033,6 +1042,34 @@ function onboarding(force){
   ov.querySelector('#onNext').onclick=()=>{if(i<ONB.length-1){i++;paint()}else done()};
   ov.querySelector('#onSkip').onclick=()=>{if(i<ONB.length-1)done();else{i--;paint()}}};
  paint();
+}
+
+// ---------- opening effects ----------
+const FX={none:['None'],confetti:['Confetti'],hearts:['Hearts'],snow:['Snow'],sparkles:['Sparkles'],develop:['Photo develops']};
+function playFx(kind,host){
+ if(!kind||kind==='none'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ if(kind==='develop'){const b=host||document;b.querySelectorAll('.pol .pf').forEach(el=>{el.classList.remove('dev');void el.offsetWidth;el.classList.add('dev')});return}
+ const cv=document.createElement('canvas');cv.className='fxc';document.body.appendChild(cv);
+ const ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+ const COL=['#e04b6b','#ffd447','#2f50dc','#6cc08b','#f7a8c4','#f0a020','#9fd3f0'],rnd=(a,b)=>a+Math.random()*(b-a),P=[];
+ const N={confetti:140,hearts:38,snow:120,sparkles:46}[kind]||80,DUR=kind==='snow'?5200:3800;
+ for(let i=0;i<N;i++){
+  if(kind==='confetti')P.push({x:W/2+rnd(-40,40),y:H*.32,vx:rnd(-7,7),vy:rnd(-13,-4),g:.28,r:rnd(0,6),vr:rnd(-.3,.3),w:rnd(6,11),h:rnd(9,16),c:COL[i%COL.length],d:rnd(0,250)});
+  else if(kind==='hearts')P.push({x:rnd(0,W),y:H+rnd(10,H*.5),vx:rnd(-.4,.4),vy:rnd(-2.6,-1.3),s:rnd(10,24),c:['#e04b6b','#f7a8c4','#d23b5b'][i%3],ph:rnd(0,6),d:rnd(0,1400)});
+  else if(kind==='snow')P.push({x:rnd(0,W),y:rnd(-H,-10),vx:rnd(-.5,.5),vy:rnd(.8,2.2),s:rnd(2,5.5),ph:rnd(0,6),d:0});
+  else P.push({x:rnd(W*.1,W*.9),y:rnd(H*.15,H*.8),s:rnd(6,16),c:['#ffd447','#fff','#9fd3f0'][i%3],ph:rnd(0,6),d:rnd(0,2200)});
+ }
+ const heart=(x,y,s)=>{ctx.beginPath();ctx.moveTo(x,y+s*.3);ctx.bezierCurveTo(x,y,x-s*.5,y,x-s*.5,y+s*.3);ctx.bezierCurveTo(x-s*.5,y+s*.6,x,y+s*.8,x,y+s);ctx.bezierCurveTo(x,y+s*.8,x+s*.5,y+s*.6,x+s*.5,y+s*.3);ctx.bezierCurveTo(x+s*.5,y,x,y,x,y+s*.3);ctx.fill()};
+ const star=(x,y,s)=>{ctx.beginPath();ctx.moveTo(x,y-s);ctx.quadraticCurveTo(x,y,x+s,y);ctx.quadraticCurveTo(x,y,x,y+s);ctx.quadraticCurveTo(x,y,x-s,y);ctx.quadraticCurveTo(x,y,x,y-s);ctx.fill()};
+ const t0=performance.now();
+ const tick=now=>{const t=now-t0;ctx.clearRect(0,0,W,H);const fade=Math.max(0,Math.min(1,(DUR-t)/700));ctx.globalAlpha=fade;
+  for(const p of P){if(t<p.d)continue;
+   if(kind==='confetti'){p.vy+=p.g;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.scale(1,Math.cos(t/120+p.r));ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}
+   else if(kind==='hearts'){p.y+=p.vy;p.x+=Math.sin(t/400+p.ph)*.8;ctx.fillStyle=p.c;heart(p.x,p.y,p.s)}
+   else if(kind==='snow'){p.y+=p.vy;p.x+=p.vx+Math.sin(t/700+p.ph)*.4;ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill()}
+   else{const k=Math.max(0,Math.sin((t-p.d)/260+p.ph));ctx.fillStyle=p.c;star(p.x,p.y,p.s*k)}}
+  if(t<DUR)requestAnimationFrame(tick);else cv.remove()};
+ requestAnimationFrame(tick);
 }
 
 // ---------- save card as image ----------
