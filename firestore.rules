@@ -1,20 +1,35 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // One document per sent postcard. The random ID in the link is the key:
-    // anyone with the link can open that one card, nobody can list them.
+    // One document per sent postcard. The random ID in the link is the key.
     match /postcards/{id} {
       allow get: if true;
       allow list: if false;
       allow create: if request.auth != null
         && request.resource.data.owner == request.auth.uid
-        && request.resource.data.keys().hasOnly(['card', 'to', 'from', 'created', 'owner', 'v', 'at'])
+        && request.resource.data.keys().hasOnly(['card','to','from','created','owner','v','at'])
         && request.resource.data.card is string
         && request.resource.data.card.size() < 950000
         && request.resource.data.to is string && request.resource.data.to.size() <= 40
         && request.resource.data.from is string && request.resource.data.from.size() <= 40;
       allow update: if false;
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+    // "Opened" receipts: written once when the recipient opens the card.
+    match /opened/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && exists(/databases/$(database)/documents/postcards/$(id))
+        && request.resource.data.keys().hasOnly(['at']);
+      allow update, delete: if false;
+    }
+    // Mailbox backup: only the signed-in owner can read or write their own.
+    match /users/{uid}/box/{entry} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['e','u','deleted'])
+        && (!('e' in request.resource.data) || request.resource.data.e.size() < 1000000);
     }
     match /{document=**} {
       allow read, write: if false;

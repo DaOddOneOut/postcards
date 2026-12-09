@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Postcards</title>
 <meta name="claude:search" content="A hand-drawn postcard maker web app. You decorate a paper card with sticky notes, polaroid photos and doodle stickers, drag and rotate them, pick a paper style, then seal it in an envelope that lands in your mailbox. It looks like a scrapbook or stationery set on a cobalt-blue desk, similar to a digital letter or scrapbooking app.">
+<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#2f50dc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Postcards">
@@ -99,6 +100,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .it:focus{outline:none}
 .it.sel::before{content:"";position:absolute;inset:-2.2cqw;border:2px dashed #2f50dc;border-radius:8px;pointer-events:none}
 .nb{position:relative;padding:1.5em 1.1em 1.4em;min-height:5.4em;box-shadow:.2em .3em 0 rgba(0,0,0,.13);border-radius:.15em .15em .15em .9em;background-image:repeating-linear-gradient(transparent 0 1.45em,rgba(31,29,26,.14) 1.45em calc(1.45em + 1px));background-position:0 1.1em}
+.nb.plain{background-image:none!important;box-shadow:none;padding:.2em .3em;min-height:0}
+.nb.plain::after{display:none}
 .nb::after{content:"";position:absolute;left:50%;top:-.45em;width:3.4em;height:1.05em;margin-left:-1.7em;background:rgba(255,255,255,.55);border-left:1px dashed rgba(31,29,26,.18);border-right:1px dashed rgba(31,29,26,.18);transform:rotate(-3deg)}
 .nt{font-family:'Patrick Hand',cursive;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .ph{color:rgba(31,29,26,.45)}
@@ -153,6 +156,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .swrow img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .swrow .pt{width:100%;height:100%;border-radius:6px;background-size:cover;background-position:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .pp .subh{margin:12px 0 4px}
+.envin{width:100%;min-height:44px;border:2px dashed var(--line);border-radius:12px;padding:0 12px;background:transparent;font:20px 'Caveat',cursive;margin-top:6px}
+.swrow .ec{width:100%;height:70%;border-radius:6px;border:2px solid #1f1d1a}
 .setchips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px}.setchips .chip{flex:none}
 .tray.locked .add:not(#addDraw),.tray.locked .actions>button,.tplbtn:disabled{opacity:.3;pointer-events:none}
 .board.img{background-size:102% 102%!important}
@@ -168,6 +173,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ib.del{border-color:var(--seal);color:var(--seal)}
 .sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw.nocol{background:linear-gradient(135deg,transparent 45%,var(--seal) 45% 55%,transparent 55%),var(--tray)!important}
 .sw.on{box-shadow:0 0 0 3px var(--tray),0 0 0 5px var(--line)}
 .adds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .add.on{background:var(--ink);color:var(--tray)}
@@ -214,6 +220,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
       <div class="row"><b>color</b><span id="papers" style="display:contents"></span></div></div>
       <p class="subh">wax seal</p><div class="swrow" id="seals"></div>
       <p class="subh">stamp</p><div class="swrow" id="stamps"></div>
+      <p class="subh">envelope</p><div class="swrow" id="envcols"></div>
+      <input class="envin" id="envNote" maxlength="36" placeholder="write on the envelope (optional)" autocomplete="off">
     </div>
     <div class="actions">
       <button class="ib" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -222,6 +230,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
       <div class="more" id="moreMenu" hidden>
         <button id="saveImg"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save as image</button>
         <button id="lockAllBtn"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Lock all</span></button>
+        <button id="tipsBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/></svg>Show tips</button>
         <button id="clear" class="danger"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Clear card</button>
       </div>
     </div>
@@ -230,6 +239,15 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 
 <style>
 .boxhead{font:700 30px/1.1 Gaegu,cursive;margin:4px 0 4px}
+.acct{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:14px;padding:10px 12px;margin:6px 0 12px;flex-wrap:wrap}
+.acctp{margin:0;font-size:14px;flex:1}.acctc{flex:1;display:grid;font-size:13px;opacity:.95}.acctc b{font:700 18px Gaegu,cursive}
+.acctb{min-height:40px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-weight:800;padding:0 14px}.acctb.pri{background:#fff;color:#1f2f8a}
+.tag.ok{background:#c9ebc8;color:#1f5130}
+.onb{position:fixed;inset:0;z-index:90;background:rgba(10,15,50,.6);display:grid;place-items:end center;padding:16px}
+.onbc{background:var(--tray);color:var(--ink);border-radius:22px;padding:22px 18px 16px;width:min(100%,420px);text-align:center;animation:up .25s ease-out}
+.onbc .sb{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.onbc .sb button{min-height:46px;border-radius:12px;padding:0 18px;font-weight:800;border:2px solid var(--line);background:transparent}.onbc .sb .pri{background:var(--ink);color:var(--tray)}
+.onbc img{width:86px;height:auto}.onbc h3{font:700 28px Gaegu,cursive;margin:6px 0}.onbc p{margin:0 0 12px;font-size:16px}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:6px}.dots i{width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--line) 25%,transparent)}.dots i.on{background:var(--seal)}
 .boxsub{margin:0 0 16px;color:rgba(255,255,255,.82);font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
 .envbtn{background:none;border:0;padding:0;text-align:left;color:#fff}
@@ -237,6 +255,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .envbtn:hover .e{transform:rotate(0) translateY(-3px)}
 .envbtn .e>img{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
 .envbtn .e{aspect-ratio:760/569!important}
+.ly{position:absolute;left:0;top:0;width:100%;isolation:isolate}.ly img{display:block;width:100%;height:auto}
+.tint{position:absolute;inset:0;background:var(--tc);mix-blend-mode:multiply;-webkit-mask-size:100% 100%;mask-size:100% 100%;pointer-events:none}
+.env>div{isolation:isolate}
+.envtxt{position:absolute;left:9%;right:32%;bottom:11%;display:grid;gap:2px;font-family:'Caveat',cursive;color:#1f1d1a;line-height:1.05;pointer-events:none;z-index:2}
+.envtxt b{font-weight:700;font-size:clamp(16px,5vw,24px)}.envtxt span{font-size:clamp(14px,4.2vw,20px);color:#a3263b}
+.toline em{display:block;font-style:normal;font-family:'Caveat',cursive;color:#a3263b;font-size:.85em}
 .envbtn .ts{width:20%!important;left:40%!important;top:56%!important;z-index:2}
 .envbtn .tf{z-index:1}
 .stamp.art{background:none;outline:0;box-shadow:none;padding:0;width:26%;aspect-ratio:auto;z-index:3;transform:rotate(4deg)}
@@ -257,6 +281,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 </style>
 <main id="vBox" hidden>
   <h2 class="boxhead">Your mailbox</h2>
+  <div class="acct" id="acct"></div>
   <p class="boxsub">Open a postcard and tap Send to get a link for a friend. Cards friends send you land here.</p>
   <div id="boxList"></div>
 </main>
@@ -339,12 +364,15 @@ const setFor=c=>c&&/^xmas/.test(c.bg||'')?'christmas':c&&c.bg==='valentine'?'lov
 const getSet=()=>SETS[curSet]?curSet:(setFor(card)||'everyday');
 const pickSet=k=>{curSet=k;try{localStorage.setItem('postcards.set',k)}catch(e){}};
 const setChips=(id,act)=>`<div class="setchips" id="${id}">${Object.entries(SETS).map(([k,v])=>`<button class="chip${act===k?' on':''}" data-set="${k}">${v.name}</button>`).join('')}</div>`;
+const ENVCOL={cream:'',blush:'#f4b6c2',sky:'#b9d3f2',mint:'#bfe3c6',lilac:'#d4c4f0',kraft:'#d3ab78',sun:'#f8d77a'};
+const tint=(c,src)=>{const tc=ENVCOL[c&&c.envColor];return tc?`<i class="tint" style="--tc:${tc};-webkit-mask-image:url(${src});mask-image:url(${src})"></i>`:''};
+const envTxt=c=>`<div class="envtxt">${c&&c.to?`<b>to: ${esc(c.to)}</b>`:''}${c&&c.envNote?`<span>${esc(c.envNote)}</span>`:''}</div>`;
 const SEALS=['heart','red','gold','navy','green','purple','pink','snowflake','tree','holly'];
 const STAMPS=['auto','island','city','mountain','coffee','rainbow','guyana','valentine','cabin','sleigh'];
 const sealSrc=k=>`art/seal-${SEALS.includes(k)?k:'heart'}.webp`;
 const bgSrc=k=>BGS[k]?`art/paper-${k}.webp`:'';
 const FONTS={neat:['Neat',"'Patrick Hand'",1],script:['Script',"'Caveat'",1.22],doodle:['Doodle',"'Gaegu'",1.12],marker:['Marker',"'Permanent Marker'",.82]};
-const TSZ={s:['S',.82],m:['M',1],l:['L',1.25]};
+const TSZ={s:['S',.82],m:['M',1],l:['L',1.25],xl:['XL',1.7]};
 const INKS=['#1f1d1a','#2346d8','#d23b5b','#6b3fb8','#2f7d4f'];
 const PENS=['#1f1d1a','#2346d8','#d23b5b','#2f7d4f','#f0a020','#ffffff'];
 const PSZ=[.5,1,2];
@@ -382,7 +410,7 @@ const sample=()=>({to:'rach',from:'b',paper:'white',style:'lines',items:[
  {id:uid(),type:'sticker',x:80,y:17,w:22,r:10,z:3,kind:'stamp'},
  {id:uid(),type:'sticker',x:22,y:76,w:18,r:-12,z:4,kind:'heart'},
  {id:uid(),type:'sticker',x:42,y:88,w:14,r:0,z:5,kind:'sparkle'}],sample:true});
-const blank=c=>({to:'',from:c?.from||'',paper:c?.paper||'white',style:c?.style||'lines',bg:c?.bg||'',seal:c?.seal||'heart',stamp:'auto',items:[]});
+const blank=c=>({envColor:c?.envColor||'',to:'',from:c?.from||'',paper:c?.paper||'white',style:c?.style||'lines',bg:c?.bg||'',seal:c?.seal||'heart',stamp:'auto',items:[]});
 
 let card=store.get(K.draft,null)||sample();
 let box=store.get(K.box,[]);
@@ -399,7 +427,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 function itemHTML(it,ed){
  const st=`left:${it.x}%;top:${it.y}%;width:${it.w}%;--r:${it.r}deg;z-index:${it.z};--fs:${(it.w*.1).toFixed(2)}cqw`;
  let inner='';
- if(it.type==='note'){const f=noteFont(it);inner=`<div class="nb" style="background-color:${esc(it.color)}"><div class="nt" style="font-family:${f[1]},cursive;font-size:${(f[2]*(TSZ[it.ts]||TSZ.m)[1]).toFixed(3)}em;color:${esc(it.ink||INKS[0])}">${esc(it.text)||(ed?'<span class="ph">tap, then Write</span>':'')}</div></div>`}
+ if(it.type==='note'){const f=noteFont(it);inner=`<div class="nb${it.color==='none'?' plain':''}" style="background-color:${it.color==='none'?'transparent':esc(it.color)}"><div class="nt" style="font-family:${f[1]},cursive;font-size:${(f[2]*(TSZ[it.ts]||TSZ.m)[1]).toFixed(3)}em;color:${esc(it.ink||INKS[0])}">${esc(it.text)||(ed?'<span class="ph">tap, then Write</span>':'')}</div></div>`}
  else if(it.type==='tape')inner=`<div class="tp" style="background:${tapeBg(it.pat,it.color)}"></div>`;
  else if(it.type==='photo')inner=`<figure class="pol"><div class="pf" style="aspect-ratio:${ar(it)}"><img src="${esc(it.src)}" alt="${esc(it.caption||'photo')}" style="${imgStyle(it)}"></div><figcaption>${esc(it.caption)}</figcaption></figure>`;
  else if(it.type==='voice')inner=`<div class="cas">${CASSETTE}<span class="dur">${fmtSec(it.dur||0)}</span><span class="ring"></span></div>`;
@@ -444,7 +472,7 @@ function renderSel(){
  if(it.type==='voice')h+=`<button class="ib play" data-a="play" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg>Play</button><button class="ib" data-a="rerec">Re-record</button>`;
  if(it.type==='photo')h+=`<button class="ib" data-a="ph" aria-label="Photo and filters" style="margin-left:auto">${IC.cam}</button><button class="ib" data-a="ed">Caption</button>`;
  h+=`</div><div class="grp"><span class="lbl">layer</span><button class="ib" data-a="top" aria-label="Bring to front">${IC.top}</button><button class="ib" data-a="fwd" aria-label="Bring forward">${IC.fwd}</button><button class="ib" data-a="back" aria-label="Send backward">${IC.back}</button><button class="ib" data-a="bot" aria-label="Send to back">${IC.bot}</button><button class="ib del" data-a="del" aria-label="Remove" style="margin-left:auto">${IC.x}</button></div>`;
- if(it.type==='note')h+=`<div class="grp"><span class="lbl">color</span>${NOTE.map(c=>`<button class="sw${it.color===c?' on':''}" data-a="col" data-c="${c}" style="background:${c}" aria-label="Note color"></button>`).join('')}</div>`;
+ if(it.type==='note')h+=`<div class="grp"><span class="lbl">color</span>${['none',...NOTE].map(c=>`<button class="sw${it.color===c?' on':''}${c==='none'?' nocol':''}" data-a="col" data-c="${c}" style="background:${c}" aria-label="Note color"></button>`).join('')}</div>`;
  b.innerHTML=h;
 }
 function render(){
@@ -460,6 +488,8 @@ function render(){
  $('#ppSets').innerHTML=setChips('ppS',getSet());
  $('#bgs').innerHTML=`<button data-bg=""${!card.bg?' class="on"':''} aria-label="Plain paper"><div class="pt" style="background:${PAPER[card.paper]||PAPER.white}"></div></button>`+Object.entries(BGS).filter(([k])=>SET.bg.includes(k)||card.bg===k).map(([k,n])=>`<button data-bg="${k}"${card.bg===k?' class="on"':''} aria-label="${n} paper"><div class="pt" style="background-image:url(${bgSrc(k)})"></div></button>`).join('');
  $('#plainOpts').hidden=!!card.bg;
+ $('#envcols').innerHTML=Object.entries(ENVCOL).map(([k,v])=>`<button data-ec="${k}"${(card.envColor||'cream')===k?' class="on"':''} aria-label="${k} envelope"><div class="ec" style="background:${v||'#fbf0dc'}"></div></button>`).join('');
+ if(document.activeElement!==$('#envNote'))$('#envNote').value=card.envNote||'';
  $('#seals').innerHTML=SEALS.filter(k=>SET.seals.includes(k)||(card.seal||'heart')===k).map(k=>`<button data-seal="${k}"${(card.seal||'heart')===k?' class="on"':''} aria-label="${k} wax seal"><img src="${sealSrc(k)}" alt=""></button>`).join('');
  $('#stamps').innerHTML=STAMPS.filter(k=>SET.stamps.includes(k)||(card.stamp||'auto')===k).map(k=>`<button data-stamp="${k}"${(card.stamp||'auto')===k?' class="on"':''} aria-label="${k} stamp">${k==='auto'?'photo':`<img src="art/stamp-${k}.webp" alt="">`}</button>`).join('');
  $('#styles').innerHTML=STYLES.map(s=>`<button class="chip${card.style===s?' on':''}" data-s="${s}">${s}</button>`).join('');
@@ -599,20 +629,23 @@ function editText(it){
   const ta=$('#ta');ta.value=it.caption||'';sheet.hidden=false;ta.focus();
   $('#cx').onclick=closeSheet;$('#ok').onclick=()=>{const v=ta.value;closeSheet();change(()=>it.caption=v)};return;
  }
- const st={font:it.font||'neat',ts:it.ts||'m',ink:it.ink||INKS[0]};
+ const st={font:it.font||'neat',ts:it.ts||'m',ink:it.ink||INKS[0],plain:it.color==='none'};
  sheetIn.innerHTML=`<h3>Write on the note</h3><textarea id="ta" maxlength="240" placeholder="say something sweet…" style="background:${esc(it.color)}"></textarea>
- <div class="ctl" style="margin-top:12px"><span class="lab">font</span><span id="fo" style="display:contents"></span></div>
+ <div class="ctl" style="margin-top:12px"><span class="lab">style</span><span id="sy" style="display:contents"></span></div>
+ <div class="ctl"><span class="lab">font</span><span id="fo" style="display:contents"></span></div>
  <div class="ctl"><span class="lab">size</span><span id="sz" style="display:contents"></span><span class="lab" style="margin-left:8px">ink</span><span id="ik" style="display:contents"></span></div>
  <div class="sb"><button id="cx">Cancel</button><button class="pri" id="ok">Done</button></div>`;
  const ta=$('#ta');ta.value=it.text||'';
  const paint=()=>{const f=FONTS[st.font];ta.style.fontFamily=f[1]+',cursive';ta.style.fontSize=(21*f[2]*TSZ[st.ts][1]).toFixed(1)+'px';ta.style.color=st.ink;
   $('#fo').innerHTML=Object.entries(FONTS).map(([k,f])=>`<button class="chip${st.font===k?' on':''}" data-fo="${k}" style="font-family:${f[1]},cursive;font-size:${(15*f[2]).toFixed(0)}px">${f[0]}</button>`).join('');
+  $('#sy').innerHTML=`<button class="chip${!st.plain?' on':''}" data-sy="0">Sticky note</button><button class="chip${st.plain?' on':''}" data-sy="1">Just text</button>`;
+  ta.style.background=st.plain?'transparent':it.color==='none'?NOTE[0]:it.color;
   $('#sz').innerHTML=Object.entries(TSZ).map(([k,v])=>`<button class="chip${st.ts===k?' on':''}" data-sz="${k}">${v[0]}</button>`).join('');
   $('#ik').innerHTML=INKS.map(c=>`<button class="sw${st.ink===c?' on':''}" data-ik="${c}" style="background:${c}" aria-label="Ink color"></button>`).join('')};
  paint();sheet.hidden=false;ta.focus();
- sheetIn.onclick=e=>{const f=e.target.closest('[data-fo]'),z=e.target.closest('[data-sz]'),k=e.target.closest('[data-ik]');if(f)st.font=f.dataset.fo;else if(z)st.ts=z.dataset.sz;else if(k)st.ink=k.dataset.ik;else return;paint()};
+ sheetIn.onclick=e=>{const y=e.target.closest('[data-sy]');if(y){st.plain=y.dataset.sy==='1';if(st.plain&&st.ts==='m')st.ts='l';paint();return}const f=e.target.closest('[data-fo]'),z=e.target.closest('[data-sz]'),k=e.target.closest('[data-ik]');if(f)st.font=f.dataset.fo;else if(z)st.ts=z.dataset.sz;else if(k)st.ink=k.dataset.ik;else return;paint()};
  $('#cx').onclick=()=>{sheetIn.onclick=null;closeSheet()};
- $('#ok').onclick=()=>{const v=ta.value;sheetIn.onclick=null;closeSheet();change(()=>{it.text=v;it.font=st.font;it.ts=st.ts;it.ink=st.ink})};
+ $('#ok').onclick=()=>{const v=ta.value;sheetIn.onclick=null;closeSheet();change(()=>{it.text=v;it.font=st.font;it.ts=st.ts;it.ink=st.ink;if(st.plain)it.color='none';else if(it.color==='none')it.color=NOTE[0]})};
 }
 function place(o){const n=card.items.length;return {id:uid(),x:50+((n*7)%20-10),y:45+((n*11)%20-10),r:Math.round(Math.random()*12-6),z:topZ(),...o}}
 $('#addNote').onclick=()=>{
@@ -680,8 +713,11 @@ $('#addPaper').onclick=()=>togglePaper();
 const closeMore=()=>{$('#moreMenu').hidden=true;$('#moreBtn').setAttribute('aria-expanded','false')};
 $('#moreBtn').onclick=e=>{e.stopPropagation();const m=$('#moreMenu');m.hidden=!m.hidden;$('#moreBtn').setAttribute('aria-expanded',!m.hidden);renderSel()};
 document.addEventListener('click',e=>{if(!e.target.closest('#moreMenu,#moreBtn'))closeMore()});
+$('#tipsBtn').onclick=()=>{closeMore();onboarding(true)};
 $('#lockAllBtn').onclick=()=>{closeMore();act(card.items.some(i=>i.locked)?'unlockall':'lockall')};
 $('#ppSets').onclick=e=>{const b=e.target.closest('[data-set]');if(!b)return;pickSet(b.dataset.set);render()};
+$('#envcols').onclick=e=>{const b=e.target.closest('[data-ec]');if(b)change(()=>card.envColor=b.dataset.ec)};
+$('#envNote').addEventListener('input',e=>{card.envNote=e.target.value;saveDraft()});
 $('#bgs').onclick=e=>{const b=e.target.closest('[data-bg]');if(b)change(()=>card.bg=b.dataset.bg)};
 $('#seals').onclick=e=>{const b=e.target.closest('[data-seal]');if(b)change(()=>card.seal=b.dataset.seal)};
 $('#stamps').onclick=e=>{const b=e.target.closest('[data-stamp]');if(b)change(()=>card.stamp=b.dataset.stamp)};
@@ -692,9 +728,9 @@ $('#undo').onclick=()=>{if(!hist.length)return;card=JSON.parse(hist.pop());sel=n
 $('#clear').onclick=()=>{closeMore();if(card.items.length||(card.ink||[]).length)change(()=>{card.items=[];card.ink=[];sel=null});toast('Cleared. Undo brings it back.')};
 $('#startFresh').onclick=()=>change(()=>{card=blank();sel=null});
 
-const envSVG=()=>`<img src="art/env-back.webp" alt="" draggable="false">`;
-const pocket=`<img src="art/env-pocket.webp" alt="" draggable="false">`;
-const flap=`<img src="art/env-flap.webp" alt="" draggable="false">`;
+const envSVG=c=>`<img src="art/env-back.webp" alt="" draggable="false">${tint(c,'art/env-back.webp')}`;
+const flapH=c=>`<img src="art/env-flap.webp" alt="" draggable="false">${tint(c,'art/env-flap.webp')}`;
+const pocketH=c=>`<img src="art/env-pocket.webp" alt="" draggable="false">${tint(c,'art/env-pocket.webp')}${envTxt(c)}`;
 const waxImg=k=>`<img src="${sealSrc(k)}" alt="" draggable="false">`;
 
 let sealing=false;
@@ -702,14 +738,15 @@ $('#sealBtn').onclick=async()=>{
  if(sealing)return;
  if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}
  sealing=true;drawing=false;
- const entry={id:uid(),to:(card.to||'').trim(),from:(card.from||'').trim(),created:new Date().toISOString(),card:JSON.parse(JSON.stringify({...card,sample:false}))};
+ const entry={u:Date.now(),id:uid(),to:(card.to||'').trim(),from:(card.from||'').trim(),created:new Date().toISOString(),card:JSON.parse(JSON.stringify({...card,sample:false}))};
  const ph=entry.card.items.find(x=>x.type==='photo'),nt=entry.card.items.find(x=>x.type==='note');
  const ov=$('#sealOv');
- ov.innerHTML=`<div class="env"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[entry.card.paper]||PAPER.white};${entry.card.bg?`background-image:url(${bgSrc(entry.card.bg)})`:''}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:'display:none'}"></b><i style="${nt?`background:${esc(nt.color)}`:'display:none'}"></i></div><div class="front">${pocket}</div><div class="wax">${waxImg(entry.card.seal)}</div></div><p class="ovmsg">Sealed${entry.to?' for '+esc(entry.to):''}! It’s in your mailbox.</p>`;
+ const ec={...entry.card,to:entry.to};
+ ov.innerHTML=`<div class="env"><div>${envSVG(ec)}</div><div class="flap">${flapH(ec)}</div><div class="mini" style="background-color:${PAPER[entry.card.paper]||PAPER.white};${entry.card.bg?`background-image:url(${bgSrc(entry.card.bg)})`:''}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:'display:none'}"></b><i style="${nt?`background:${esc(nt.color)}`:'display:none'}"></i></div><div class="front">${pocketH(ec)}</div><div class="wax">${waxImg(entry.card.seal)}</div></div><p class="ovmsg">Sealed${entry.to?' for '+esc(entry.to):''}! It’s in your mailbox.</p>`;
  ov.hidden=false;
  requestAnimationFrame(()=>ov.firstElementChild.classList.add('play'));
  box.unshift(entry);
- const ok=await persist(K.box,box);
+ const ok=await persist(K.box,box);syncSoon();
  if(!ok){box.shift();ov.hidden=true;ov.innerHTML='';sealing=false;toast('Your phone’s storage for this app is full. Delete an old postcard or use fewer photos.');return}
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  setTimeout(()=>{ov.hidden=true;ov.innerHTML='';sealing=false;hist=[];card=blank(card);sel=null;render();location.hash='mailbox';setTimeout(()=>sendSheet(entry,true),250)},reduce?900:2700);
@@ -717,6 +754,7 @@ $('#sealBtn').onclick=async()=>{
 
 const fmt=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 function renderBox(){
+ renderAcct();setTimeout(checkReceipts,300);
  $('#boxCount').textContent=box.length;
  const L=$('#boxList');
  if(!box.length){L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
@@ -724,8 +762,8 @@ function renderBox(){
   const ph=p.card.items.find(x=>x.type==='photo'),sk=p.card.items.find(x=>x.type==='sticker');
   const sp=p.card.stamp&&p.card.stamp!=='auto'&&STAMPS.includes(p.card.stamp);
   const st=sp?`<img src="art/stamp-${p.card.stamp}.webp" alt="">`:ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
-  const art=p.card.bg==='valentine'||/^xmas/.test(p.card.bg||'')?`<img class="eb" src="art/envelope-${p.card.bg==='valentine'?'valentine':'christmas'}.webp" alt="">`:`${envSVG()}<img class="tf" src="art/env-flap.webp" alt=""><img class="ts" src="${sealSrc(p.card.seal)}" alt="">`;
-  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${p.received?'<b class="tag in">received</b>':p.sentId?'<b class="tag">sent</b>':''}from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
+  const art=p.card.bg==='valentine'||/^xmas/.test(p.card.bg||'')?`<img class="eb" src="art/envelope-${p.card.bg==='valentine'?'valentine':'christmas'}.webp" alt="">`:`<div class="ly">${envSVG(p.card)}</div><div class="ly tf">${flapH(p.card)}</div><img class="ts" src="${sealSrc(p.card.seal)}" alt="">`;
+  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}${p.card.envNote?`<em>${esc(p.card.envNote)}</em>`:''}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${p.received?'<b class="tag in">received</b>':p.openedAt?`<b class="tag ok">opened ${esc(fmtWhen(p.openedAt))}</b>`:p.sentId?'<b class="tag">sent</b>':''}from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
  }).join('')+'</div>';
 }
 $('#boxList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openCard(+b.dataset.i)});
@@ -733,16 +771,16 @@ function openCard(i){
  const p=box[i];if(!p)return;
  if(p.received&&lockedUntil(p)){lockedView(p);return}
  const ov=$('#readOv');
- const ph=p.card.items.find(x=>x.type==='photo'),nt=p.card.items.find(x=>x.type==='note');
+ const ph=p.card.items.find(x=>x.type==='photo'),nt=p.card.items.find(x=>x.type==='note'&&x.color!=='none'),pc={...p.card,to:p.to};
  ov.innerHTML=`<div class="reader"><p class="from"><span>to ${esc(p.to||'someone special')}, from ${esc(p.from||'you')}</span><small>${fmt(p.created)}</small></p>
- <div class="env opening" id="oe" role="button" aria-label="Open postcard"><div>${envSVG()}</div><div class="flap">${flap}</div><div class="mini" style="background-color:${PAPER[p.card.paper]||PAPER.white};${p.card.bg?`background-image:url(${bgSrc(p.card.bg)})`:''}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:''}"></b><i style="${nt?`background:${esc(nt.color)}`:''}"></i></div><div class="front">${pocket}</div><div class="wax">${waxImg(p.card.seal)}</div></div>
+ <div class="env opening" id="oe" role="button" aria-label="Open postcard"><div>${envSVG(pc)}</div><div class="flap">${flapH(pc)}</div><div class="mini" style="background-color:${PAPER[p.card.paper]||PAPER.white};${p.card.bg?`background-image:url(${bgSrc(p.card.bg)})`:''}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:''}"></b><i style="${nt?`background:${esc(nt.color)}`:''}"></i></div><div class="front">${pocketH(pc)}</div><div class="wax">${waxImg(p.card.seal)}</div></div>
  <p class="tapskip" id="skip">Tap to skip</p>
  <div id="rbody" hidden><div class="board" id="rb"></div><div class="rbtns">${p.received?'<button class="pri" id="rBack">Write back</button>':`<button class="pri" id="rSend">${p.sentId?'Send link':'Send to a friend'}</button>`}<button id="rClose">Back to mailbox</button><button id="rCopy">Edit a copy</button><button id="rSave">Save image</button><button class="del" id="rDel">Delete</button></div></div></div>`;
  paintBoard($('#rb'),p.card,false);
  $('#rb').onclick=e=>{const el=e.target.closest('.voice');if(!el)return;const it=p.card.items.find(x=>x.id===el.dataset.id);if(it)playVoice(it,el)};
  ov.hidden=false;
  let shown=false,t1,t2;
- const reveal=()=>{if(shown)return;shown=true;clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;$('#rClose').focus()};
+ const reveal=()=>{if(shown)return;shown=true;markOpened(p);clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;$('#rClose').focus()};
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(reduce)reveal();
  else{t1=setTimeout(()=>$('#oe')?.classList.add('out'),1750);t2=setTimeout(reveal,2100);$('#oe').onclick=reveal;$('#skip').onclick=reveal}
@@ -754,7 +792,7 @@ function openCard(i){
  const d=$('#rDel');
  d.onclick=()=>{
   if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent=p.sentId?'Tap again to delete and unsend':'Tap again to delete';return}
-  if(p.sentId)unsend(p);box.splice(i,1);persist(K.box,box);ov.hidden=true;ov.innerHTML='';renderBox();toast('Postcard deleted.');
+  if(p.sentId)unsend(p);tombstone(p);box.splice(i,1);persist(K.box,box);ov.hidden=true;ov.innerHTML='';renderBox();toast('Postcard deleted.');
  };
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)closeSheet();else if(!$('#readOv').hidden)$('#rClose').click()}});
@@ -811,7 +849,7 @@ function countdown(t){const d=Math.max(0,t-Date.now()),D=Math.floor(d/864e5),H=M
 function lockedView(p){
  const t=lockedUntil(p),ov=$('#readOv');
  ov.innerHTML=`<div class="reader"><p class="from"><span>to ${esc(p.to||'someone special')}, from ${esc(p.from||'someone')}</span></p>
- <div class="env" style="margin:calc(8vh + 40px) auto 0"><div>${envSVG()}</div><div class="flap" style="transform:none;z-index:4">${flap}</div><div class="front">${pocket}</div><div class="wax" style="transform:none">${waxImg(p.card.seal)}</div></div>
+ <div class="env" style="margin:calc(8vh + 40px) auto 0"><div>${envSVG({...p.card,to:p.to})}</div><div class="flap" style="transform:none;z-index:4">${flapH(p.card)}</div><div class="front">${pocketH({...p.card,to:p.to})}</div><div class="wax" style="transform:none">${waxImg(p.card.seal)}</div></div>
  <div class="lockbox"><b>Opens ${esc(fmtDay(t))}</b><span id="cd">${countdown(t)} to go</span><small>No peeking. It unlocks by itself on the day.</small></div>
  <div class="rbtns" style="justify-content:center"><button class="pri" id="rClose">Back to mailbox</button></div></div>`;
  ov.hidden=false;
@@ -851,12 +889,13 @@ function cloud(){
   const app=A.initializeApp(cfg),auth=U.getAuth(app);
   await auth.authStateReady();
   if(!auth.currentUser)await U.signInAnonymously(auth);
-  return{db:F.getFirestore(app),uid:auth.currentUser.uid,F};
+  const o={db:F.getFirestore(app),auth,U,F,get uid(){return auth.currentUser&&auth.currentUser.uid}};
+  return o;
  })();
  fbP.catch(()=>{fbP=null});
  return fbP;
 }
-const cloudMsg=e=>e&&/operation-not-allowed|admin-restricted/.test(e.code||'')?'Anonymous sign-in is off. Turn it on in Firebase: Security, Authentication, Sign-in method, Anonymous.':e&&/permission-denied/.test(e.code||'')?'The database rules are blocking it. Publish the Postcards rules in Firestore.':e&&/not-found|failed-precondition/.test(e.code||'')?'The Firestore database hasn\u2019t been created yet.':e&&e.message==='preview'?'Sending works in the installed app (daoddoneout.github.io/postcards), not in this preview.':e&&e.message==='nocfg'?'Sending isn’t switched on yet. Finish the Firebase setup first.':!navigator.onLine?'You’re offline. Connect to the internet and try again.':'Couldn’t reach the mailbox server. Try again in a moment.';
+const cloudMsg=e=>e&&/unauthorized-domain/.test(e.code||'')?'Add daoddoneout.github.io to Firebase: Authentication, Settings, Authorized domains.':e&&/operation-not-allowed/.test(e.code||'')&&e.__g?'Google sign-in isn\u2019t switched on in Firebase yet.':e&&/popup-closed|cancelled-popup/.test(e.code||'')?'Sign-in was cancelled.':e&&/operation-not-allowed|admin-restricted/.test(e.code||'')?'Anonymous sign-in is off. Turn it on in Firebase: Security, Authentication, Sign-in method, Anonymous.':e&&/permission-denied/.test(e.code||'')?'The database rules are blocking it. Publish the Postcards rules in Firestore.':e&&/not-found|failed-precondition/.test(e.code||'')?'The Firestore database hasn\u2019t been created yet.':e&&e.message==='preview'?'Sending works in the installed app (daoddoneout.github.io/postcards), not in this preview.':e&&e.message==='nocfg'?'Sending isn’t switched on yet. Finish the Firebase setup first.':!navigator.onLine?'You’re offline. Connect to the internet and try again.':'Couldn’t reach the mailbox server. Try again in a moment.';
 const newId=()=>{const a=new Uint8Array(15);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('')};
 const linkFor=id=>location.origin+location.pathname.replace(/index\.html$/,'')+'#open-'+id;
 async function shrinkPhotos(c,max,q){
@@ -872,10 +911,10 @@ async function packCard(c){
 }
 async function sendEntry(p){
  if(p.sentId)return linkFor(p.sentId);
- const {db,uid,F}=await cloud();
+ const C=await cloud();if(!C.auth.currentUser)await C.U.signInAnonymously(C.auth);const {db,F}=C,uid=C.uid;
  const id=newId(),body=await packCard({...p.card,sample:false});
  await F.setDoc(F.doc(db,'postcards',id),{card:body,to:String(p.to||'').slice(0,40),from:String(p.from||'').slice(0,40),created:p.created,owner:uid,v:1,at:F.serverTimestamp()});
- p.sentId=id;await persist(K.box,box);
+ p.sentId=id;p.u=Date.now();await persist(K.box,box);syncSoon();
  return linkFor(id);
 }
 function sendSheet(p,fresh){
@@ -906,12 +945,92 @@ async function receive(id){
   const {db,F}=await cloud();
   const snapD=await F.getDoc(F.doc(db,'postcards',id));
   if(!snapD.exists()){toast('This postcard was unsent or the link is wrong.');location.hash='mailbox';return}
-  const d=snapD.data(),entry={id:uid(),to:d.to||'',from:d.from||'',created:d.created||new Date().toISOString(),card:JSON.parse(d.card),received:true,cloudId:id};
-  box.unshift(entry);await persist(K.box,box);
+  const d=snapD.data(),entry={u:Date.now(),id:uid(),to:d.to||'',from:d.from||'',created:d.created||new Date().toISOString(),card:JSON.parse(d.card),received:true,cloudId:id};
+  box.unshift(entry);await persist(K.box,box);syncSoon();
   location.hash='mailbox';openCard(0);
  }catch(e){toast(cloudMsg(e));location.hash='mailbox'}
 }
 async function unsend(p){try{const {db,F}=await cloud();await F.deleteDoc(F.doc(db,'postcards',p.sentId))}catch(e){}}
+
+// ---------- backup: Google sign-in + mailbox sync ----------
+const gFlag={get:()=>{try{return localStorage.getItem('postcards.google')==='1'}catch(e){return false}},set:v=>{try{v?localStorage.setItem('postcards.google','1'):localStorage.removeItem('postcards.google')}catch(e){}}};
+let acct=null,syncing=false,syncT=null;
+const googleUser=C=>{const u=C.auth.currentUser;return u&&!u.isAnonymous?u:null};
+async function packEntry(e){const c=await packCard(e.card);const s=JSON.stringify({...e,card:'__CARD__'}).replace('"__CARD__"',()=>c);return s}
+async function syncBox(){
+ if(syncing||!gFlag.get())return;syncing=true;
+ try{
+  const C=await cloud(),u=googleUser(C);if(!u){gFlag.set(false);acct=null;renderAcct();return}
+  acct={name:u.displayName||'',email:u.email||''};
+  const {db,F}=C,col=F.collection(db,'users',u.uid,'box'),snapR=await F.getDocs(col),remote=new Map();
+  snapR.forEach(d=>remote.set(d.id,d.data()));
+  let changed=false;
+  for(const [id,d] of remote){
+   const i=box.findIndex(b=>b.id===id);
+   if(d.deleted){if(i>=0&&(box[i].u||0)<=(d.u||0)){box.splice(i,1);changed=true}continue}
+   if(i<0){try{box.push(JSON.parse(d.e));changed=true}catch(x){}}
+   else if((d.u||0)>(box[i].u||0)){try{box[i]=JSON.parse(d.e);changed=true}catch(x){}}
+  }
+  for(const e of box){const r=remote.get(e.id);if(!r||(!r.deleted&&(e.u||0)>(r.u||0))){try{const s=await packEntry(e);if(s.length<1000000)await F.setDoc(F.doc(db,'users',u.uid,'box',e.id),{e:s,u:e.u||0})}catch(x){console.warn('backup skip',x)}}}
+  if(changed){box.sort((a,b)=>String(b.created).localeCompare(String(a.created)));await persist(K.box,box);renderBox()}
+  acct.at=Date.now();
+ }catch(e){console.warn(e)}finally{syncing=false;renderAcct()}
+}
+const syncSoon=()=>{if(!gFlag.get())return;clearTimeout(syncT);syncT=setTimeout(syncBox,1500)};
+async function tombstone(p){if(!gFlag.get())return;try{const C=await cloud(),u=googleUser(C);if(u)await C.F.setDoc(C.F.doc(C.db,'users',u.uid,'box',p.id),{deleted:true,u:Date.now()})}catch(e){}}
+async function googleSignIn(){
+ const btn=$('#gIn');if(btn){btn.disabled=true;btn.textContent='Opening Google…'}
+ try{
+  const C=await cloud(),{auth,U}=C,prov=new U.GoogleAuthProvider();
+  try{
+   if(auth.currentUser&&auth.currentUser.isAnonymous)await U.linkWithPopup(auth.currentUser,prov);
+   else await U.signInWithPopup(auth,prov);
+  }catch(e){
+   if(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use'){const cred=U.GoogleAuthProvider.credentialFromError(e);if(!cred)throw e;await U.signInWithCredential(auth,cred)}
+   else{e.__g=1;throw e}
+  }
+  gFlag.set(true);toast('Backed up! Your mailbox now follows your Google account.');await syncBox();
+ }catch(e){console.error(e);toast(cloudMsg(e))}
+ finally{renderAcct()}
+}
+async function googleSignOut(){try{const C=await cloud();await C.U.signOut(C.auth)}catch(e){}gFlag.set(false);acct=null;renderAcct();toast('Signed out. Cards stay on this phone.')}
+function renderAcct(){
+ const el=$('#acct');if(!el)return;
+ if(inPreview){el.innerHTML='<p class="acctp">Backup works in the installed app.</p>';return}
+ if(gFlag.get()&&acct)el.innerHTML=`<p class="acctp"><b>Backed up</b> · ${esc(acct.email||acct.name)}${syncing?' · syncing…':''}</p><button class="acctb" id="gOut">Sign out</button>`;
+ else if(gFlag.get())el.innerHTML='<p class="acctp">Connecting backup…</p>';
+ else el.innerHTML='<div class="acctc"><b>Keep your cards safe</b><span>Back up your mailbox so it follows you to a new phone.</span></div><button class="acctb pri" id="gIn">Back up with Google</button>';
+ const i=$('#gIn'),o=$('#gOut');if(i)i.onclick=googleSignIn;if(o)o.onclick=googleSignOut;
+}
+// ---------- opened receipts ----------
+async function markOpened(p){
+ if(!p||!p.received||!p.cloudId||p.openedMarked||box.some(b=>b.sentId===p.cloudId))return;
+ p.openedMarked=true;persist(K.box,box);
+ try{const C=await cloud();if(!C.auth.currentUser)await C.U.signInAnonymously(C.auth);await C.F.setDoc(C.F.doc(C.db,'opened',p.cloudId),{at:C.F.serverTimestamp()})}catch(e){}
+}
+let lastReceipt=0;
+async function checkReceipts(){
+ const todo=box.filter(b=>b.sentId&&!b.openedAt);if(!todo.length||Date.now()-lastReceipt<20000)return;lastReceipt=Date.now();
+ try{const {db,F}=await cloud();let ch=false;
+  for(const p of todo){try{const d=await F.getDoc(F.doc(db,'opened',p.sentId));if(d.exists()){const at=d.data().at;p.openedAt=at&&at.toMillis?at.toMillis():Date.now();p.u=Date.now();ch=true}}catch(e){}}
+  if(ch){await persist(K.box,box);renderBox();syncSoon()}
+ }catch(e){}
+}
+const fmtWhen=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+// ---------- first-run tips ----------
+const ONB=[
+ ['Make it yours','Drag anything around the card. Pinch with two fingers to resize and twist to rotate. Double-tap to lock it in place.','stickers/sparkle.webp'],
+ ['Photos, voice & words','Long-press a polaroid to reframe it or add a filter. Tap Voice to record a message. Write on sticky notes or straight on the card.','stickers/camera.webp'],
+ ['Seal & send','Tap Seal it, then get a link to text or DM. Pick a date and it stays sealed with a countdown until then.','stickers/mailbox.webp']];
+function onboarding(force){
+ try{if(!force&&localStorage.getItem('postcards.onb'))return}catch(e){return}
+ let i=0;const ov=document.createElement('div');ov.className='onb';document.body.appendChild(ov);
+ const done=()=>{try{localStorage.setItem('postcards.onb','1')}catch(e){}ov.remove()};
+ const paint=()=>{const [t,b,img]=ONB[i];ov.innerHTML=`<div class="onbc"><img src="${img}" alt=""><h3>${t}</h3><p>${b}</p><div class="dots">${ONB.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><div class="sb"><button id="onSkip">${i<ONB.length-1?'Skip':'Back'}</button><button class="pri" id="onNext">${i<ONB.length-1?'Next':'Start making'}</button></div></div>`;
+  ov.querySelector('#onNext').onclick=()=>{if(i<ONB.length-1){i++;paint()}else done()};
+  ov.querySelector('#onSkip').onclick=()=>{if(i<ONB.length-1)done();else{i--;paint()}}};
+ paint();
+}
 
 // ---------- save card as image ----------
 const imgCache=new Map();
@@ -938,6 +1057,7 @@ async function cardToCanvas(c,W=1080){
    const f=noteFont(it),tfs=fs*f[2]*(TSZ[it.ts]||TSZ.m)[1],lh=1.45*tfs;
    ctx.font=`${tfs}px ${f[1]},cursive`;const lines=it.text?wrap(ctx,it.text,w-2.2*fs):[];
    const h=Math.max(5.4*fs,2.9*fs+lines.length*lh),x=-w/2,y=-h/2;
+   if(it.color==='none'){const h2=lines.length*lh+.4*fs,y2=-h2/2;ctx.fillStyle=it.ink||INKS[0];lines.forEach((l,i)=>ctx.fillText(l,x+.3*fs,y2+.2*fs+i*lh+lh*.74));ctx.restore();continue}
    ctx.fillStyle='rgba(0,0,0,.13)';rrect(ctx,x+.2*fs,y+.3*fs,w,h,.15*fs);ctx.fill();
    ctx.fillStyle=it.color;rrect(ctx,x,y,w,h,.15*fs);ctx.fill();
    ctx.strokeStyle='rgba(31,29,26,.14)';ctx.lineWidth=px;for(let ly=y+1.1*fs+1.45*fs;ly<y+h;ly+=1.45*fs){ctx.beginPath();ctx.moveTo(x,ly);ctx.lineTo(x+w,ly);ctx.stroke()}
@@ -990,6 +1110,8 @@ async function exportCard(c,to){
 $('#saveImg').onclick=()=>{closeMore();if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}exportCard(card,card.to)};
 render();route();
 Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
+ setTimeout(()=>{if(gFlag.get())syncBox()},800);
+ if(!/^#open-/.test(location.hash))setTimeout(()=>onboarding(false),700);
  if(d&&!hist.length&&card.sample){card=d;render()}
  if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.length;if(location.hash==='#mailbox')renderBox()}
  else if(box.length)persist(K.box,box);

@@ -22,6 +22,13 @@ A hand-drawn postcard maker by RT.Animation. Decorate a paper card with polaroid
 - **Templates**: Birthday, Valentine, Christmas, Guyana, Thinking of you.
 - **Christmas set**: 20 stickers, 4 papers, 3 wax seals, 2 stamps, red snowflake envelope.
 
+- **Backup**: optional Google sign-in syncs the mailbox across devices (Firestore `users/{uid}/box`).
+- **Opened receipts**: sender sees when the card was opened (Firestore `opened/{id}`).
+- **Envelope**: 7 colors and a handwritten note on the front.
+- **Just text**: write straight on the card (sticky-note style off), up to XL.
+- **First-run tips**, re-openable from the ⋯ menu.
+- Not indexed by search engines (`noindex`).
+
 ## Stage 2: send by link
 Seal a card, tap **Get send link**, and text/DM the link. Opening it plays the envelope animation and saves the card to the recipient's mailbox. No accounts needed.
 
