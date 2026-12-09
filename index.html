@@ -109,7 +109,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .pf{overflow:hidden;background:#ddd;position:relative}
 .pf img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .pol figcaption{font:1em/1.3 'Patrick Hand',cursive;min-height:2.3em;padding:.45em .1em .5em;overflow-wrap:anywhere}
-.it.locked{cursor:default}
+.it.locked{cursor:default;touch-action:pan-y}
 .lk{position:absolute;top:0;right:0;width:24px;height:24px;margin:-10px -10px 0 0;border-radius:50%;background:#1f1d1a;border:2px solid #fff;display:grid;place-items:center;z-index:2;pointer-events:none}
 .lk svg{width:14px;height:14px;filter:none;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
 .pol img{-webkit-touch-callout:none}
@@ -480,7 +480,7 @@ function renderSel(){
 }
 function render(){
  paintBoard(board,card,true);
- board.classList.toggle('grab',!!sel);board.classList.toggle('drawing',drawing);
+ board.classList.toggle('grab',!!(sel&&!find(sel)?.locked));board.classList.toggle('drawing',drawing);
  $('#addDraw').classList.toggle('on',drawing);
  document.querySelector('.tray').classList.toggle('locked',drawing);
  $('#tplBtn').disabled=drawing;
@@ -505,7 +505,7 @@ function render(){
 function select(id){
  sel=id;
  board.querySelectorAll('.it').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
- board.classList.toggle('grab',!!id);
+ board.classList.toggle('grab',!!(id&&!find(id)?.locked));
  renderSel();
 }
 
