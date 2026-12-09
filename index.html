@@ -67,7 +67,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .p-dots{background-image:radial-gradient(circle,rgba(70,95,160,.35) 1.4px,transparent 1.9px);background-size:5cqw 5cqw}
 .board.grab{touch-action:none}
 .cas{position:relative}.cas svg{display:block;width:100%;height:auto;filter:drop-shadow(.15em .2em 0 rgba(0,0,0,.15))}
-.cas .dur{position:absolute;left:14%;top:40%;font:700 .9em Nunito,sans-serif;color:#1f1d1a}
+.cas .dur{position:absolute;left:15%;top:42%;font:800 .85em Nunito,sans-serif;color:#1f1d1a}
+.cas .ring{position:absolute;left:80%;top:37%;width:32%;aspect-ratio:1;margin:-16% 0 0 -16%;border-radius:50%;border:3px solid #e04b6b;animation:pulse 1.6s ease-out infinite;pointer-events:none}
+.voice.playing .ring{animation:none;opacity:0}
+@keyframes pulse{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.ib.play{background:var(--seal);border-color:var(--seal);color:#fff}
 .voice.playing .reel{animation:spin 1s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes spin{to{transform:rotate(360deg)}}
 .reader .voice{cursor:pointer}
@@ -381,7 +385,7 @@ function itemHTML(it,ed){
  if(it.type==='note'){const f=noteFont(it);inner=`<div class="nb" style="background-color:${esc(it.color)}"><div class="nt" style="font-family:${f[1]},cursive;font-size:${(f[2]*(TSZ[it.ts]||TSZ.m)[1]).toFixed(3)}em;color:${esc(it.ink||INKS[0])}">${esc(it.text)||(ed?'<span class="ph">tap, then Write</span>':'')}</div></div>`}
  else if(it.type==='tape')inner=`<div class="tp" style="background:${tapeBg(it.pat,it.color)}"></div>`;
  else if(it.type==='photo')inner=`<figure class="pol"><div class="pf" style="aspect-ratio:${ar(it)}"><img src="${esc(it.src)}" alt="${esc(it.caption||'photo')}" style="${imgStyle(it)}"></div><figcaption>${esc(it.caption)}</figcaption></figure>`;
- else if(it.type==='voice')inner=`<div class="cas">${CASSETTE}<span class="dur">${fmtSec(it.dur||0)}</span></div>`;
+ else if(it.type==='voice')inner=`<div class="cas">${CASSETTE}<span class="dur">${fmtSec(it.dur||0)}</span><span class="ring"></span></div>`;
  else inner=stkImg(it.kind);
  return `<div class="it ${it.type}${it.locked?' locked':''}${ed&&sel===it.id?' sel':''}" data-id="${esc(it.id)}" style="${st}"${ed?' tabindex="0"':''}>${inner}${ed&&it.locked?`<span class="lk" aria-label="locked">${IC.lock}</span>`:''}</div>`;
 }
@@ -420,7 +424,7 @@ function renderSel(){
  const L=it.locked,d=L?' disabled':'';
  let h=`<div class="grp"><button class="ib${L?' on':''}" data-a="lock" aria-label="${L?'Unlock':'Lock in place'}">${L?IC.lock:IC.unlock}</button><button class="ib" data-a="rl" aria-label="Rotate left"${d}>${IC.l}</button><button class="ib" data-a="rr" aria-label="Rotate right"${d}>${IC.r}</button><button class="ib" data-a="sm" aria-label="Smaller"${d}>${IC.sm}</button><button class="ib" data-a="lg" aria-label="Bigger"${d}>${IC.lg}</button>`;
  if(it.type==='note')h+=`<button class="ib" data-a="ed" style="margin-left:auto">Write</button>`;
- if(it.type==='voice')h+=`<button class="ib" data-a="play" style="margin-left:auto">Play</button><button class="ib" data-a="rerec">Re-record</button>`;
+ if(it.type==='voice')h+=`<button class="ib play" data-a="play" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg>Play</button><button class="ib" data-a="rerec">Re-record</button>`;
  if(it.type==='photo')h+=`<button class="ib" data-a="ph" aria-label="Photo and filters" style="margin-left:auto">${IC.cam}</button><button class="ib" data-a="ed">Caption</button>`;
  h+=`</div><div class="grp"><span class="lbl">layer</span><button class="ib" data-a="top" aria-label="Bring to front">${IC.top}</button><button class="ib" data-a="fwd" aria-label="Bring forward">${IC.fwd}</button><button class="ib" data-a="back" aria-label="Send backward">${IC.back}</button><button class="ib" data-a="bot" aria-label="Send to back">${IC.bot}</button><button class="ib del" data-a="del" aria-label="Remove" style="margin-left:auto">${IC.x}</button></div>`;
  if(it.type==='note')h+=`<div class="grp"><span class="lbl">color</span>${NOTE.map(c=>`<button class="sw${it.color===c?' on':''}" data-a="col" data-c="${c}" style="background:${c}" aria-label="Note color"></button>`).join('')}</div>`;
@@ -739,7 +743,7 @@ function route(){
 }
 addEventListener('hashchange',route);
 // ---------- voice notes ----------
-const CASSETTE=`<svg viewBox="0 0 120 78" aria-hidden="true"><rect x="3" y="3" width="114" height="72" rx="9" fill="#f0a020" stroke="#1f1d1a" stroke-width="4"/><rect x="15" y="12" width="90" height="34" rx="5" fill="#fffdf7" stroke="#1f1d1a" stroke-width="3"/><path d="M22 22h50M22 30h36" stroke="#d23b5b" stroke-width="3" stroke-linecap="round"/><g class="reel"><circle cx="40" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M40 51v14M33 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><g class="reel"><circle cx="80" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M80 51v14M73 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><circle cx="96" cy="29" r="12" fill="#1f1d1a"/><path d="M92 22v14l11-7z" fill="#fff"/></svg>`;
+const CASSETTE=`<svg viewBox="0 0 120 78" aria-hidden="true"><rect x="3" y="3" width="114" height="72" rx="9" fill="#f0a020" stroke="#1f1d1a" stroke-width="4"/><rect x="15" y="12" width="90" height="34" rx="5" fill="#fffdf7" stroke="#1f1d1a" stroke-width="3"/><path d="M22 22h46M22 30h30" stroke="#d23b5b" stroke-width="3" stroke-linecap="round"/><g class="reel"><circle cx="40" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M40 51v14M33 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><g class="reel"><circle cx="80" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M80 51v14M73 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><circle cx="96" cy="29" r="19" fill="#e04b6b" stroke="#fff" stroke-width="4"/><circle cx="96" cy="29" r="21" fill="none" stroke="#1f1d1a" stroke-width="2.5"/><path d="M90 19v20l16-10z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
 let voiceAudio=null,voiceEl=null;
 function playVoice(it,el){
  if(voiceAudio){voiceAudio.pause();voiceEl&&voiceEl.classList.remove('playing');const same=voiceEl===el;voiceAudio=null;voiceEl=null;if(same)return}
@@ -772,7 +776,7 @@ function voiceSheet(existing){
  };
  $('#ok').onclick=()=>{if(!result)return;const r=result;closeSheet();
   if(existing)change(()=>{existing.src=r.src;existing.dur=r.dur});
-  else{const it=place({type:'voice',w:30,src:r.src,dur:r.dur});change(()=>{card.items.push(it);sel=it.id})}};
+  else{const it=place({type:'voice',w:38,src:r.src,dur:r.dur});change(()=>{card.items.push(it);sel=it.id})}};
 }
 // ---------- open-on dates ----------
 const lockedUntil=p=>{const t=p&&p.card&&p.card.openAt?new Date(p.card.openAt).getTime():0;return t>Date.now()?t:0};
