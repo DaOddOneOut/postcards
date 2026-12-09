@@ -77,7 +77,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 @keyframes spin{to{transform:rotate(360deg)}}
 .reader .voice{cursor:pointer}
 .tplbtn{display:block;margin:0 0 12px auto;background:none;border:2px dashed rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 14px;font:700 17px Gaegu,cursive;min-height:38px}
-.tpls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:60dvh;overflow-y:auto;padding:2px}
+.tpls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:2px}
+.tpls,.tpls *{touch-action:pan-y!important}
+.tplsb{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--tray);margin:0 -16px calc(-18px - env(safe-area-inset-bottom));padding:10px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 12px -8px rgba(0,0,0,.25)}
 .tpls button{border:2px solid transparent;border-radius:14px;background:none;padding:6px;font:700 18px Gaegu,cursive}
 .tpls button:hover{border-color:var(--line)}
 .tplb{pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.2)!important;margin-bottom:6px}
@@ -895,7 +897,7 @@ const TEMPLATES=[
 ];
 function tplCard(t,keep){return{fx:t.fx||'none',to:keep?.to||'',from:keep?.from||'',paper:'white',style:'plain',bg:t.bg,seal:t.seal,stamp:t.stamp,items:t.items.map((it,i)=>({...it,id:uid(),z:i+1}))}}
 function templateSheet(){
- sheetIn.innerHTML=`<h3>Start from a template</h3><p class="hint2" style="text-align:left;font-size:15px">Pick one, then make it yours. Long-press the photo spots to add your pictures.</p><div class="tpls">${TEMPLATES.map((t,i)=>`<button data-tp="${i}"><div class="board tplb" id="tp${i}"></div><span>${esc(t.name)}</span></button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
+ sheetIn.innerHTML=`<h3>Start from a template</h3><p class="hint2" style="text-align:left;font-size:15px">Pick one, then make it yours. Long-press the photo spots to add your pictures.</p><div class="tpls">${TEMPLATES.map((t,i)=>`<button data-tp="${i}"><div class="board tplb" id="tp${i}"></div><span>${esc(t.name)}</span></button>`).join('')}</div><div class="sb tplsb"><button id="cx">Close</button></div>`;
  sheet.hidden=false;
  TEMPLATES.forEach((t,i)=>paintBoard($('#tp'+i),tplCard(t),false));
  $('#cx').onclick=closeSheet;
