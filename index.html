@@ -129,6 +129,15 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
 .ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--seal);height:32px}
 .ctl .lab{font:700 17px Gaegu,cursive}
+.nopts{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:10px 8px;margin:12px 0 4px}
+.nopts .lab{font:700 17px Gaegu,cursive}
+.nopts .opts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px 5px;margin:-3px -3px;-webkit-mask:linear-gradient(90deg,#000 88%,transparent)}
+.nopts .opts::-webkit-scrollbar{display:none}
+.nopts .opts>*{flex:none}
+.nopts .chip{min-height:40px}
+.nopts .sw{width:36px;height:36px}
+.nopts .sw.on{box-shadow:0 0 0 3px var(--tray),0 0 0 5px var(--ink)}
+.sheet #ta{min-height:110px}
 .hint2{font-size:13px;color:var(--soft);text-align:center;margin:0 0 10px}
 .wide{width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:transparent;font-weight:800;margin-bottom:10px}
 .sticker>img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none}
@@ -659,9 +668,7 @@ function editText(it){
  }
  const st={font:it.font||'neat',ts:it.ts||'m',ink:it.ink||INKS[0],plain:it.color==='none'};
  sheetIn.innerHTML=`<h3>Write on the note</h3><textarea id="ta" maxlength="240" placeholder="say something sweet…" style="background:${esc(it.color)}"></textarea>
- <div class="ctl" style="margin-top:12px"><span class="lab">style</span><span id="sy" style="display:contents"></span></div>
- <div class="ctl"><span class="lab">font</span><span id="fo" style="display:contents"></span></div>
- <div class="ctl"><span class="lab">size</span><span id="sz" style="display:contents"></span><span class="lab" style="margin-left:8px">ink</span><span id="ik" style="display:contents"></span></div>
+ <div class="nopts"><span class="lab">style</span><div class="opts" id="sy"></div><span class="lab">font</span><div class="opts" id="fo"></div><span class="lab">size</span><div class="opts" id="sz"></div><span class="lab">ink</span><div class="opts" id="ik"></div></div>
  <div class="sb"><button id="cx">Cancel</button><button class="pri" id="ok">Done</button></div>`;
  const ta=$('#ta');ta.value=it.text||'';
  const paint=()=>{const f=FONTS[st.font];ta.style.fontFamily=f[1]+',cursive';ta.style.fontSize=(21*f[2]*TSZ[st.ts][1]).toFixed(1)+'px';ta.style.color=st.ink;
