@@ -179,6 +179,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .tapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .tapes button{border:2px solid transparent;border-radius:12px;background:color-mix(in srgb,var(--line) 7%,transparent);padding:14px 10px;font-size:15px}
 .tapes .tp{font-size:12px}
+.stks .sh{grid-column:1/-1;margin:6px 0 0}
 .subh{font:700 18px Gaegu,cursive;margin:4px 0 8px}
 .expimg{display:block;width:100%;max-width:420px;margin:0 auto 10px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);-webkit-touch-callout:default}
 .sb a{display:inline-flex;align-items:center;min-height:46px;border-radius:12px;padding:0 18px;font-weight:800;border:2px solid var(--line);color:inherit;text-decoration:none}
@@ -236,6 +237,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .envbtn .tf{z-index:1}
 .stamp.art{background:none;outline:0;box-shadow:none;padding:0;width:26%;aspect-ratio:auto;z-index:3;transform:rotate(4deg)}
 .stamp{z-index:3}
+.e:has(.eb) .toline{background:rgba(255,253,247,.92);border-radius:6px;padding:2px 6px;left:8%;right:auto;max-width:70%;bottom:8%}
 .stamp{position:absolute;right:7%;top:9%;width:24%;aspect-ratio:.82;background:#fff;padding:3px;outline:2px dashed #fff;outline-offset:-1px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .stamp img{width:100%;height:100%;object-fit:cover;display:block}
 .stamp img.fit{object-fit:contain;padding:2px}
@@ -323,9 +325,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 const $=s=>document.querySelector(s);
 const NOTE=['#fde58a','#f7c6d0','#bfe0f5','#c9ebc8','#ddd0f4'];
 const PAPER={white:'#fffdf7',butter:'#fdf3d0',blush:'#fbe4e6',sky:'#e4f0fa',mint:'#e7f3e3',lilac:'#ece4f7',kraft:'#dcc296'};
-const BGS={ruled:'Ruled',kraft:'Kraft',pinkdots:'Pink dots',airmail:'Airmail',watercolor:'Watercolor',mintgrid:'Mint grid',valentine:'Valentine'};
-const SEALS=['heart','red','gold','navy','green','purple','pink'];
-const STAMPS=['auto','island','city','mountain','coffee','rainbow','guyana','valentine'];
+const BGS={ruled:'Ruled',kraft:'Kraft',pinkdots:'Pink dots',airmail:'Airmail',watercolor:'Watercolor',mintgrid:'Mint grid',valentine:'Valentine','xmas-lights':'Fairy lights','xmas-holly':'Holly','xmas-snow':'Snowy pine','xmas-candycane':'Candy cane'};
+const SEALS=['heart','red','gold','navy','green','purple','pink','snowflake','tree','holly'];
+const STAMPS=['auto','island','city','mountain','coffee','rainbow','guyana','valentine','cabin','sleigh'];
 const sealSrc=k=>`art/seal-${SEALS.includes(k)?k:'heart'}.webp`;
 const bgSrc=k=>BGS[k]?`art/paper-${k}.webp`:'';
 const FONTS={neat:['Neat',"'Patrick Hand'",1],script:['Script',"'Caveat'",1.22],doodle:['Doodle',"'Gaegu'",1.12],marker:['Marker',"'Permanent Marker'",.82]};
@@ -355,6 +357,8 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const ink='stroke="#1f1d1a" stroke-width="3.4"';
 const S=b=>`<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
 const STICKERS=['heart','star','hibiscus','sun','stamp','mailbox','coffee','envelope','sparkle','plane','island','camera','postmark','globe','gift','journal','guyana','cupcake','balloons','confetti'];
+const XMAS=['xm-tree','xm-hat','xm-snowman','xm-gingerbread','xm-candycane','xm-gift','xm-ornament','xm-star','xm-mistletoe','xm-holly','xm-reindeer','xm-cocoa','xm-mitten','xm-snowflake','xm-stocking','xm-lights','xm-sleigh','xm-bell','xm-wreath','xm-cookies'];
+STICKERS.push(...XMAS);
 const OLD={flower:'hibiscus'};
 const stkKey=k=>OLD[k]||(STICKERS.includes(k)?k:'heart');
 const stkImg=(k,c='')=>`<img src="stickers/${stkKey(k)}.webp" alt="${stkKey(k)} sticker" draggable="false"${c?` class="${c}"`:''}>`;
@@ -598,7 +602,7 @@ $('#addNote').onclick=()=>{
  change(()=>{card.items.push(it);sel=it.id});editText(it);
 };
 $('#addSticker').onclick=()=>{
- sheetIn.innerHTML=`<h3>Stickers & tape</h3><p class="subh">washi tape</p><div class="tapes">${TAPES.map(([pt,c],i)=>`<button data-t="${i}" aria-label="${pt} washi tape"><div class="tp" style="background:${tapeBg(pt,c)}"></div></button>`).join('')}</div><p class="subh">stickers</p><div class="stks">${STICKERS.map(k=>`<button data-k="${k}" aria-label="${k}">${stkImg(k)}</button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
+ sheetIn.innerHTML=`<h3>Stickers & tape</h3><p class="subh">washi tape</p><div class="tapes">${TAPES.map(([pt,c],i)=>`<button data-t="${i}" aria-label="${pt} washi tape"><div class="tp" style="background:${tapeBg(pt,c)}"></div></button>`).join('')}</div><div class="stks"><p class="subh sh">christmas</p>${XMAS.map(k=>`<button data-k="${k}" aria-label="${k.slice(3)}">${stkImg(k)}</button>`).join('')}<p class="subh sh">stickers</p>${STICKERS.filter(k=>!XMAS.includes(k)).map(k=>`<button data-k="${k}" aria-label="${k}">${stkImg(k)}</button>`).join('')}</div><div class="sb"><button id="cx">Close</button></div>`;
  sheet.hidden=false;
  $('#cx').onclick=closeSheet;
  sheetIn.querySelector('.tapes').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;closeSheet();const [pt,c]=TAPES[+b.dataset.t];const it=place({type:'tape',w:34,pat:pt,color:c,r:Math.round(Math.random()*30-15)});change(()=>{card.items.push(it);sel=it.id})};
@@ -698,7 +702,7 @@ function renderBox(){
   const ph=p.card.items.find(x=>x.type==='photo'),sk=p.card.items.find(x=>x.type==='sticker');
   const sp=p.card.stamp&&p.card.stamp!=='auto'&&STAMPS.includes(p.card.stamp);
   const st=sp?`<img src="art/stamp-${p.card.stamp}.webp" alt="">`:ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
-  const art=p.card.bg==='valentine'?`<img class="eb" src="art/envelope-valentine.webp" alt="">`:`${envSVG()}<img class="tf" src="art/env-flap.webp" alt=""><img class="ts" src="${sealSrc(p.card.seal)}" alt="">`;
+  const art=p.card.bg==='valentine'||/^xmas/.test(p.card.bg||'')?`<img class="eb" src="art/envelope-${p.card.bg==='valentine'?'valentine':'christmas'}.webp" alt="">`:`${envSVG()}<img class="tf" src="art/env-flap.webp" alt=""><img class="ts" src="${sealSrc(p.card.seal)}" alt="">`;
   return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${p.received?'<b class="tag in">received</b>':p.sentId?'<b class="tag">sent</b>':''}from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
  }).join('')+'</div>';
 }
@@ -798,7 +802,7 @@ const tS=(kind,x,y,w,r)=>({type:'sticker',kind,x,y,w,r}),tN=(text,color,x,y,w,r,
 const TEMPLATES=[
  {name:'Birthday',bg:'pinkdots',seal:'gold',stamp:'rainbow',items:[tS('balloons',22,18,28,-8),tP(64,30,46,5,'the birthday star'),tN('Happy birthday!!\nhope your day is as sweet as you are','#fde58a',36,64,50,-4,{font:'doodle',ts:'l',ink:'#d23b5b'}),tS('cupcake',80,70,22,8),tS('confetti',78,90,20,-6),tT('stripe','#ddd0f4',64,8,30,4)]},
  {name:'Valentine',bg:'valentine',seal:'red',stamp:'valentine',items:[tP(38,34,48,-5,'my favorite person'),tN('be mine?','#f7c6d0',68,64,42,6,{font:'script',ts:'l',ink:'#d23b5b'}),tS('heart',76,22,22,10),tS('heart',20,76,16,-12),tS('envelope',40,84,22,-4),tT('stripe','#f7a8c4',38,12,28,-6)]},
- {name:'Christmas',bg:'kraft',seal:'green',stamp:'mountain',items:[tS('star',50,13,22,0),tN('Merry Christmas\n& happy new year!\nwish you were here','#fffdf7',50,40,60,-3,{font:'doodle',ts:'l',ink:'#2f7d4f'}),tS('gift',24,72,26,-8),tP(70,72,38,6,'home for the holidays'),tS('sparkle',22,30,14,0),tT('stripe','#f7a8c4',50,25,26,2)]},
+ {name:'Christmas',bg:'xmas-lights',seal:'tree',stamp:'sleigh',items:[tS('xm-tree',22,30,26,-6),tN('Merry Christmas\n& happy new year!','#fffdf7',64,26,50,4,{font:'doodle',ink:'#c0392b'}),tP(36,64,42,-5,'home for the holidays'),tS('xm-snowman',78,64,24,6),tS('xm-cocoa',80,88,18,-4),tS('xm-gift',14,88,18,8),tS('xm-snowflake',56,88,12,0),tT('stripe','#f7a8c4',62,16,26,-4)]},
  {name:'Guyana',bg:'airmail',seal:'gold',stamp:'guyana',items:[tS('guyana',24,16,26,-8),tN('Greetings from\nthe Land of Many Waters','#fffdf7',62,24,52,4,{font:'marker',ink:'#2f7d4f'}),tP(38,58,48,-4,'home sweet home'),tS('hibiscus',78,62,24,10),tS('island',76,86,24,-6),tS('sun',16,86,18,0)]},
  {name:'Thinking of you',bg:'ruled',seal:'navy',stamp:'coffee',items:[tN('thinking of you today.\ncoffee soon?','#bfe0f5',50,30,58,-3,{font:'neat',ts:'l',ink:'#2346d8'}),tS('coffee',24,66,24,-6),tS('plane',66,64,30,8),tS('journal',72,86,22,4),tT('dots','#9fd3f0',50,12,30,-3)]}
 ];
