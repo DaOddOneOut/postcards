@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_PASSPHRASE: ${{ secrets.KEYSTORE_PASSPHRASE }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,19 +25,19 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - name: Unlock the signing key
-        env:
-          KEYSTORE_PASSPHRASE: ${{ secrets.KEYSTORE_PASSPHRASE }}
-        run: |
-          if [ -z "$KEYSTORE_PASSPHRASE" ]; then echo "::error::Add the KEYSTORE_PASSPHRASE secret (repo Settings > Secrets and variables > Actions)"; exit 1; fi
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/keystore/postcards.jks.enc -out android/keystore/postcards.jks -pass env:KEYSTORE_PASSPHRASE
+        if: env.KEYSTORE_PASSPHRASE != ''
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/keystore/postcards.jks.enc -out android/keystore/postcards.jks -pass env:KEYSTORE_PASSPHRASE
       - name: Build APK
         working-directory: android
-        env:
-          KEYSTORE_PASSPHRASE: ${{ secrets.KEYSTORE_PASSPHRASE }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle ${{ env.KEYSTORE_PASSPHRASE != '' && 'assembleRelease' || 'assembleDebug' }} --no-daemon --stacktrace
+      - name: Test build only (no signing key yet)
+        if: env.KEYSTORE_PASSPHRASE == ''
+        run: echo "::warning::Built a test APK only. Add the KEYSTORE_PASSPHRASE secret to publish the real app."
       - name: Name the file
+        if: env.KEYSTORE_PASSPHRASE != ''
         run: cp android/app/build/outputs/apk/release/app-release.apk Postcards.apk
-      - name: Publish to the "Android app" release
+      - name: Publish to the "Postcards for Android" release
+        if: env.KEYSTORE_PASSPHRASE != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android

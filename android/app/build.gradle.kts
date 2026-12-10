@@ -28,12 +28,10 @@ android {
     }
 
     buildTypes {
+        val signed = !System.getenv("KEYSTORE_PASSPHRASE").isNullOrBlank()
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("family")
-        }
-        getByName("debug") {
-            signingConfig = signingConfigs.getByName("family")
+            if (signed) signingConfig = signingConfigs.getByName("family")
         }
     }
     compileOptions {
