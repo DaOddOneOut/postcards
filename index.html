@@ -906,6 +906,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)cl
 function route(){
  const m=location.hash.match(/^#open-([a-z0-9]{10,40})$/);
  if(m){receive(m[1]);return}
+ const nw=location.hash.match(/^#new-([a-z-]+)(?:\/(.*))?$/);
+ if(nw){history.replaceState(null,'','#write');setTimeout(()=>{const key=nw[1],to=nw[2]?decodeURIComponent(nw[2]).slice(0,40):'';
+  const t=TEMPLATES.find(x=>x.name.toLowerCase().replace(/[^a-z]+/g,'-')===key);
+  change(()=>{if(t)card=tplCard(t,card);if(to)card.to=to;sel=null});if(t)pickSet(setFor(card)||'everyday');
+  toast(to?`Making a card for ${to} 🎂`:'Template ready.')},0)}
  const v=location.hash==='#mailbox'?'box':'write';
  $('#vWrite').hidden=v!=='write';$('#vBox').hidden=v!=='box';
  $('#tWrite').classList.toggle('on',v==='write');$('#tBox').classList.toggle('on',v==='box');
