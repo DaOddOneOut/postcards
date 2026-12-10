@@ -31,6 +31,28 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['e','u','deleted'])
         && (!('e' in request.resource.data) || request.resource.data.e.size() < 1000000);
     }
+    // Contacts: people you've swapped cards with. Opening someone's card adds
+    // each of you to the other's list. Only you can mark someone "ok" (allowed
+    // to drop cards in your inbox); the other person can only add their name.
+    match /users/{owner}/contacts/{other} {
+      allow read, delete: if request.auth != null && request.auth.uid == owner;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['name','ok','at','via'])
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 40))
+        && (request.auth.uid == owner
+            || (request.auth.uid == other
+                && request.resource.data.get('ok', null) == (resource == null ? null : resource.data.get('ok', null))));
+    }
+    // Inbox: a pointer to a sent card, dropped by a contact you've accepted.
+    match /inbox/{owner}/cards/{cid} {
+      allow read, delete: if request.auth != null && request.auth.uid == owner;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['from','at'])
+        && exists(/databases/$(database)/documents/postcards/$(cid))
+        && get(/databases/$(database)/documents/postcards/$(cid)).data.owner == request.auth.uid
+        && get(/databases/$(database)/documents/users/$(owner)/contacts/$(request.auth.uid)).data.get('ok', false) == true;
+      allow update: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

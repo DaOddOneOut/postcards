@@ -1,0 +1,95 @@
+package com.daoddoneout.postcards
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+
+class MainActivity : Activity() {
+    private lateinit var web: WebView
+    private var fileCb: ValueCallback<Array<Uri>>? = null
+    private var pendingMic: PermissionRequest? = null
+
+    companion object {
+        private const val PICK = 41
+        private const val MIC = 42
+        private const val NOTIF = 43
+        fun intentFor(c: Context, hash: String) = Intent(c, MainActivity::class.java)
+            .putExtra("hash", hash)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this)
+        setContentView(web)
+        Web.setup(this, web, false)
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(v: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
+                fileCb?.onReceiveValue(null)
+                fileCb = cb
+                return try { startActivityForResult(p.createIntent(), PICK); true } catch (e: Exception) { fileCb = null; false }
+            }
+            override fun onPermissionRequest(req: PermissionRequest) {
+                runOnUiThread {
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) req.grant(req.resources)
+                    else { pendingMic = req; requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC) }
+                }
+            }
+        }
+        if (savedInstanceState != null) web.restoreState(savedInstanceState)
+        else web.loadUrl(Web.urlFor(intent.getStringExtra("hash"), intent.data))
+        InboxWorker.schedule(this)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIF)
+        }
+    }
+
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        setIntent(i)
+        val data = i.data
+        val hash = i.getStringExtra("hash")
+        if (data != null) web.loadUrl(Web.urlFor(null, data))
+        else if (hash != null) web.evaluateJavascript("location.hash=" + org.json.JSONObject.quote(hash), null)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.evaluateJavascript("window.checkInbox&&checkInbox(true)", null)
+    }
+
+    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        if (req == PICK) {
+            fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data))
+            fileCb = null
+            return
+        }
+        super.onActivityResult(req, res, data)
+    }
+
+    override fun onRequestPermissionsResult(req: Int, perms: Array<out String>, res: IntArray) {
+        super.onRequestPermissionsResult(req, perms, res)
+        if (req == MIC) {
+            val ok = res.isNotEmpty() && res[0] == PackageManager.PERMISSION_GRANTED
+            pendingMic?.let { if (ok) it.grant(it.resources) else it.deny() }
+            pendingMic = null
+        }
+    }
+}

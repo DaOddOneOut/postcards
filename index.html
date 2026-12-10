@@ -369,6 +369,22 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .rbtns button{min-height:46px;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font-weight:800;padding:0 16px}
 .rbtns .pri{background:#fff;color:#1f2f8a}
 .rbtns .del.arm{background:var(--seal);border-color:var(--seal)}
+html.quick,body.quick{background:transparent!important}
+body.quick>*:not(.qwrap):not(#toast){display:none!important}
+.qwrap{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,15,50,.35);z-index:90}
+.qsheet{width:min(100%,520px);background:var(--tray);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));animation:up .25s ease-out;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+.qhead{display:flex;align-items:center;justify-content:space-between;font:700 22px Gaegu,cursive;margin-bottom:6px}
+.qx{width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:inherit;font-size:16px}
+.qlab{display:flex;align-items:center;gap:10px;font:700 18px Gaegu,cursive;margin:6px 0}
+.qlab input{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px dashed rgba(255,255,255,.4);color:inherit;font:400 20px 'Patrick Hand',cursive;padding:4px 2px;outline:none}
+.qchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 0 6px}.qchips .chip{flex:none}
+.qpapers{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px 2px 8px}
+.qpapers button{flex:none;width:52px;height:64px;border-radius:10px;border:2px solid transparent;background:#fbf7ee center/cover;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.qpapers button.on{border-color:var(--sun,#f5c64b);box-shadow:0 0 0 2px var(--sun,#f5c64b)}
+.qsheet textarea{width:100%;min-height:110px;border-radius:14px;border:0;background:#fde58a;color:#1f1d1a;font:400 20px/1.45 'Patrick Hand',cursive;padding:12px 14px;resize:none;box-sizing:border-box}
+.qbtns{display:flex;gap:10px;margin-top:10px}.qbtns .chip{flex:1}
+.qsend{flex:1.4;border:0;border-radius:999px;background:var(--seal,#d9475f);color:#fff;font:700 20px Gaegu,cursive;min-height:48px}
+.qhint{margin:8px 2px 0;font-size:14px;opacity:.8;min-height:1em}
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(10,15,50,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;background:var(--tray);color:var(--ink);width:min(100%,560px);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(100%)}}
@@ -862,7 +878,7 @@ $('#sealBtn').onclick=async()=>{
 
 const fmt=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 function renderBox(){
- renderAcct();setTimeout(checkReceipts,300);
+ renderAcct();setTimeout(checkReceipts,300);bridgePush();
  $('#boxCount').textContent=box.length;
  const L=$('#boxList');
  if(!box.length){L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
@@ -878,6 +894,7 @@ function renderBox(){
 $('#boxList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openCard(+b.dataset.i)});
 function openCard(i){
  const p=box[i];if(!p)return;
+ if(p.isNew){delete p.isNew;persist(K.box,box);bridgePush()}
  if(p.received&&lockedUntil(p)){lockedView(p);return}
  const ov=$('#readOv');
  const ph=realPh(p.card),nt=p.card.items.find(x=>x.type==='note'&&x.color!=='none'),pc={...p.card,to:p.to};
@@ -909,6 +926,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)cl
 function route(){
  const m=location.hash.match(/^#open-([a-z0-9]{10,40})$/);
  if(m){receive(m[1]);return}
+ if(location.hash==='#quick'){history.replaceState(null,'','#write');setTimeout(quickWrite,0);return}
+ const oc=location.hash.match(/^#card-([a-z0-9]+)$/);if(oc){history.replaceState(null,'','#mailbox');setTimeout(()=>openById(oc[1]),0)}
  const nw=location.hash.match(/^#new-([a-z-]+)(?:\/(.*))?$/);
  if(nw){history.replaceState(null,'','#write');setTimeout(()=>{const key=nw[1],to=nw[2]?decodeURIComponent(nw[2]).slice(0,40):'';
   const t=TEMPLATES.find(x=>x.name.toLowerCase().replace(/[^a-z]+/g,'-')===key);
@@ -920,6 +939,7 @@ function route(){
  if(v==='box')renderBox();
 }
 addEventListener('hashchange',route);
+setTimeout(()=>checkInbox(true),1800);
 try{document.fonts.ready.then(()=>{for(const k in FB)delete FB[k];render()})}catch(e){}
 // ---------- voice notes ----------
 const CASSETTE=`<svg viewBox="0 0 120 78" aria-hidden="true"><rect x="3" y="3" width="114" height="72" rx="9" fill="#f0a020" stroke="#1f1d1a" stroke-width="4"/><rect x="15" y="12" width="90" height="34" rx="5" fill="#fffdf7" stroke="#1f1d1a" stroke-width="3"/><path d="M22 22h46M22 30h30" stroke="#d23b5b" stroke-width="3" stroke-linecap="round"/><g class="reel"><circle cx="40" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M40 51v14M33 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><g class="reel"><circle cx="80" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M80 51v14M73 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><circle cx="96" cy="29" r="19" fill="#e04b6b" stroke="#fff" stroke-width="4"/><circle cx="96" cy="29" r="21" fill="none" stroke="#1f1d1a" stroke-width="2.5"/><path d="M90 19v20l16-10z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
@@ -1036,10 +1056,14 @@ async function sendEntry(p){
  return linkFor(id);
 }
 function sendSheet(p,fresh){
- sheetIn.innerHTML=`<h3>${fresh?'Sealed! Send it now?':'Send this postcard'}</h3><p class="hint2" style="text-align:left;font-size:15px">You’ll get a link to text or DM${p.to?' to '+esc(p.to):''}. When they open it, the envelope opens on their phone and the card lands in their mailbox.</p><div id="sendBody"><div class="whenrow"><b style="font:700 18px Gaegu,cursive">opens</b><button class="chip on" id="wNow">right away</button><button class="chip" id="wDate">on a date</button><input type="date" id="wIn" hidden aria-label="Open date"></div><button class="wide" id="mk" style="background:var(--seal);color:#fff;border-color:var(--seal)">Get send link</button></div><div class="sb"><button id="cx">${fresh?'Later':'Close'}</button></div>`;
+ sheetIn.innerHTML=`<h3>${fresh?'Sealed! Send it now?':'Send this postcard'}</h3><p class="hint2" style="text-align:left;font-size:15px">You’ll get a link to text or DM${p.to?' to '+esc(p.to):''}. When they open it, the envelope opens on their phone and the card lands in their mailbox.</p><div id="sendBody">${contacts.length?`<div class="whenrow inrow"><b style="font:700 18px Gaegu,cursive">to their mailbox</b>${contacts.map((c,j)=>`<button class="chip${contactFor(p.to)===c?' on':''}" data-ct="${j}">${esc(c.name||'friend')}</button>`).join('')}</div>`:''}<div class="whenrow"><b style="font:700 18px Gaegu,cursive">opens</b><button class="chip on" id="wNow">right away</button><button class="chip" id="wDate">on a date</button><input type="date" id="wIn" hidden aria-label="Open date"></div><button class="wide" id="mk" style="background:var(--seal);color:#fff;border-color:var(--seal)">Get send link</button></div><div class="sb"><button id="cx">${fresh?'Later':'Close'}</button></div>`;
  sheet.hidden=false;sheet.style.zIndex=80;onSheetClose=()=>{sheet.style.zIndex=''};
  $('#cx').onclick=closeSheet;
  const mk=$('#mk');
+ const pickedCt=()=>{const b=$('#sendBody [data-ct].on');return b?contacts[+b.dataset.ct]:null};
+ const mkLabel=()=>{if(mk&&!mk.disabled)mk.textContent=pickedCt()?`Send to ${poss(pickedCt().name)} mailbox ♥`:'Get send link'};
+ $('#sendBody').onclick=e=>{const b=e.target.closest('[data-ct]');if(!b)return;const was=b.classList.contains('on');document.querySelectorAll('#sendBody [data-ct]').forEach(x=>x.classList.remove('on'));if(!was)b.classList.add('on');mkLabel()};
+ mkLabel();
  const show=url=>{const canShare=!!navigator.share;$('#sendBody').innerHTML=`<input class="linkbox" id="lnk" readonly value="${esc(url)}" aria-label="Send link"><div class="grp" style="margin:10px 0">${canShare?'<button class="wide" id="shr" style="flex:1;margin:0">Share</button>':''}<button class="wide" id="cp" style="flex:1;margin:0">Copy link</button></div>`;
   if(canShare)$('#shr').onclick=()=>navigator.share({title:'A postcard for you',text:`${p.from||'Someone'} sent you a postcard ✉️`,url}).catch(()=>{});
   $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied. Paste it in a text or DM.')}catch(e){$('#lnk').select();toast('Select the link and copy it.')}};
@@ -1052,7 +1076,9 @@ function sendSheet(p,fresh){
  mk.onclick=async()=>{
   if($('#wDate').classList.contains('on')&&$('#wIn').value){const [y,m,d]=$('#wIn').value.split('-').map(Number);const t=new Date(y,m-1,d);if(t.getTime()<=Date.now()){toast('Pick a day after today.');return}p.card.openAt=t.toISOString()}else delete p.card.openAt;
   mk.disabled=true;mk.textContent='Sending…';
-  try{show(await sendEntry(p))}catch(e){console.error(e);mk.disabled=false;mk.textContent='Try again';const m=e.message==='toobig'?'This card is too big to send. Try fewer photos.':cloudMsg(e);toast(m);
+  const ct=pickedCt();
+  try{const url=await sendEntry(p);let note='';if(ct){try{await deliver(p,ct);note=`Delivered to ${poss(ct.name)} mailbox ♥ It shows up next time they open Postcards. You can still share the link below.`}catch(e2){console.warn(e2);note=`Couldn’t drop it in ${poss(ct.name)} mailbox. Send them the link instead.`}}
+   show(url);if(note)$('#sendBody').insertAdjacentHTML('afterbegin',`<p class="hint2" style="text-align:left">${esc(note)}</p>`);bridgePush()}catch(e){console.error(e);mk.disabled=false;mk.textContent='Try again';const m=e.message==='toobig'?'This card is too big to send. Try fewer photos.':cloudMsg(e);toast(m);
    let det=$('#sendErr');if(!det){det=document.createElement('p');det.id='sendErr';det.className='hint2';det.style.cssText='text-align:left;color:var(--seal);font-size:14px';mk.after(det)}det.textContent=m+(e.code?' (error: '+e.code+')':(e.message&&!['preview','nocfg','toobig'].includes(e.message)?' ('+e.message.slice(0,120)+')':''))}};
 }
 async function receive(id){
@@ -1065,6 +1091,7 @@ async function receive(id){
   if(!snapD.exists()){toast('This postcard was unsent or the link is wrong.');location.hash='mailbox';return}
   const d=snapD.data(),entry={u:Date.now(),id:uid(),to:d.to||'',from:d.from||'',created:d.created||new Date().toISOString(),card:JSON.parse(d.card),received:true,cloudId:id};
   box.unshift(entry);await persist(K.box,box);syncSoon();
+  if(d.owner)linkWith(d.owner,d.from,myName()||d.to,id);
   location.hash='mailbox';openCard(0);
  }catch(e){toast(cloudMsg(e));location.hash='mailbox'}
 }
@@ -1115,6 +1142,7 @@ async function googleSignOut(){try{const C=await cloud();await C.U.signOut(C.aut
 function renderAcct(){
  const el=$('#acct');if(!el)return;
  if(inPreview){el.innerHTML='<p class="acctp">Backup works in the installed app.</p>';return}
+ if(window.PostcardsAndroid&&!gFlag.get()){el.innerHTML='<p class="acctp">Google backup works in the browser version (daoddoneout.github.io/postcards). Cards you get here stay on this phone.</p>';return}
  if(gFlag.get()&&acct)el.innerHTML=`<p class="acctp"><b>Backed up</b> · ${esc(acct.email||acct.name)}${syncing?' · syncing…':''}</p><button class="acctb" id="gOut">Sign out</button>`;
  else if(gFlag.get())el.innerHTML='<p class="acctp">Connecting backup…</p>';
  else el.innerHTML='<div class="acctc"><b>Keep your cards safe</b><span>Back up your mailbox so it follows you to a new phone.</span></div><button class="acctb pri" id="gIn">Back up with Google</button>';
@@ -1134,6 +1162,112 @@ async function checkReceipts(){
   if(ch){await persist(K.box,box);renderBox();syncSoon()}
  }catch(e){}
 }
+
+// ---------- Android app bridge (home-screen widget + quick write) ----------
+const AND=window.PostcardsAndroid||null;
+let bpT=null;const thumbCache=new Map();
+async function thumbOf(p){
+ if(!p)return '';const k=p.id+':'+(p.u||0);if(thumbCache.has(k))return thumbCache.get(k);
+ let url='';try{const cv=await cardToCanvas(p.card,320);url=cv.toDataURL('image/jpeg',.78)}catch(e){}
+ thumbCache.set(k,url);return url;
+}
+function bridgePush(){
+ if(!AND)return;clearTimeout(bpT);bpT=setTimeout(async()=>{
+  try{
+   const fresh=box.filter(b=>b.isNew),newest=fresh[0]||null;
+   const locked=box.filter(b=>b.received&&lockedUntil(b)).sort((a,b)=>lockedUntil(a)-lockedUntil(b))[0]||null;
+   const last=box.find(b=>b.received&&!lockedUntil(b))||null;
+   let auth=null;try{if(fbP){const C=await cloud(),u=C.auth.currentUser;if(u){const cfg=(await import('./firebase-config.js')).default;auth={uid:u.uid,refresh:u.refreshToken,apiKey:cfg.apiKey,project:cfg.projectId}}}}catch(e){}
+   const st={v:1,at:Date.now(),newCount:fresh.length,newFrom:newest?newest.from||'someone':'',newThumb:newest?await thumbOf(newest):'',newId:newest?newest.id:'',
+    lockAt:locked?lockedUntil(locked):0,lockFrom:locked?locked.from||'someone':'',lockThumb:locked?await thumbOf(locked):'',lockId:locked?locked.id:'',
+    lastFrom:last?last.from||'someone':'',lastThumb:last?await thumbOf(last):'',lastId:last?last.id:'',known:box.filter(b=>b.cloudId).map(b=>b.cloudId).slice(0,200),auth};
+   AND.update(JSON.stringify(st));
+  }catch(e){console.warn('bridge',e)}
+ },500);
+}
+// open a specific card when the widget asks (#card-<entry id>)
+function openById(id){const i=box.findIndex(b=>b.id===id);if(i>=0){location.hash='mailbox';setTimeout(()=>openCard(i),60)}else location.hash='mailbox'}
+// ---------- quick write (floats over the home screen from the widget) ----------
+const QPAPERS=['','bd-confetti','ty-wildflower','valentine','tr-map','gw-clouds','xmas-snow'];
+function quickWrite(){
+ document.body.classList.add('quick');document.documentElement.classList.add('quick');
+ let bg=QPAPERS.includes(card.bg)?card.bg:'';
+ const q=document.createElement('div');q.className='qwrap';q.innerHTML=`<div class="qsheet" role="dialog" aria-label="Quick card">
+ <div class="qhead"><b>Quick card</b><button class="qx" id="qx" aria-label="Close">✕</button></div>
+ <label class="qlab">to <input id="qto" maxlength="40" placeholder="who's it for?" autocomplete="off"></label>
+ ${contacts.length?`<div class="qchips" id="qct">${contacts.map((c,j)=>`<button class="chip" data-j="${j}">${esc(c.name||'friend')}</button>`).join('')}</div>`:''}
+ <div class="qpapers" id="qpp">${QPAPERS.map(k=>`<button data-bg="${k}" class="${k===bg?'on':''}" aria-label="${esc(BGS[k]||'Plain')} paper" style="${k?`background-image:url(${bgSrc(k)})`:''}"></button>`).join('')}</div>
+ <textarea id="qmsg" placeholder="say something sweet…" maxlength="400"></textarea>
+ <div class="qbtns"><button class="chip" id="qmore">More options</button><button class="qsend" id="qsend">Seal &amp; send ♥</button></div>
+ <p class="qhint" id="qhint"></p></div>`;
+ document.body.appendChild(q);
+ const to=$('#qto'),msg=$('#qmsg'),hint=$('#qhint');
+ const qSel=()=>{const n=contactFor(to.value);document.querySelectorAll('#qct [data-j]').forEach(b=>b.classList.toggle('on',contacts[+b.dataset.j]===n));hint.textContent=n?`Goes straight to ${poss(n.name)} mailbox.`:to.value.trim()?'You’ll get a link to send them.':''};
+ to.oninput=qSel;
+ if($('#qct'))$('#qct').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;to.value=contacts[+b.dataset.j].name||'';qSel()};
+ $('#qpp').onclick=e=>{const b=e.target.closest('[data-bg]');if(!b)return;bg=b.dataset.bg;document.querySelectorAll('#qpp button').forEach(x=>x.classList.toggle('on',x===b))};
+ const build=()=>{const c=blank(card);c.bg=bg;c.paper='white';c.style=bg?'plain':'lines';c.to=to.value.trim();c.from=myName()||card.from||'';const st=SETS[setFor(c)];if(st&&st.seals)c.seal=st.seals[0];
+  if(msg.value.trim())c.items=[{id:uid(),type:'note',x:50,y:46,w:64,r:-2,z:1,color:NOTE[0],text:msg.value.trim(),font:'neat',ts:'m',ink:INKS[0]}];return c};
+ const done=()=>{if(AND&&AND.close)AND.close();else{q.remove();document.body.classList.remove('quick');location.hash='write'}};
+ $('#qx').onclick=done;
+ $('#qmore').onclick=async()=>{const c=build();card=c;sel=null;await persist(K.draft,card);if(AND&&AND.openApp)AND.openApp('#write');else{q.remove();document.body.classList.remove('quick');location.hash='write';render()}};
+ $('#qsend').onclick=async()=>{
+  if(!msg.value.trim()){msg.focus();toast('Write a little message first.');return}
+  const b=$('#qsend');b.disabled=true;b.textContent='Sealing…';
+  const c=build();syncHand(c);const entry={u:Date.now(),id:uid(),to:c.to,from:c.from,created:new Date().toISOString(),card:JSON.parse(JSON.stringify(c))};
+  box.unshift(entry);await persist(K.box,box);
+  try{const url=await sendEntry(entry);const ct=contactFor(c.to);
+   if(ct){try{await deliver(entry,ct);toast(`Sent to ${poss(ct.name)} mailbox ♥`);bridgePush();setTimeout(done,1400);return}catch(e){console.warn(e)}}
+   const text=`${entry.from||'Someone'} sent you a postcard ✉️`;
+   if(AND&&AND.share){AND.share(text,url);bridgePush();setTimeout(done,600)}
+   else if(navigator.share){await navigator.share({title:'A postcard for you',text,url}).catch(()=>{});done()}
+   else{try{await navigator.clipboard.writeText(url);toast('Link copied. Paste it in a text.')}catch(e){}b.disabled=false;b.textContent='Seal & send ♥'}
+  }catch(e){console.error(e);toast(cloudMsg(e));b.disabled=false;b.textContent='Try again'}
+ };
+ qSel();setTimeout(()=>(contacts.length?msg:to).focus(),150);
+}
+
+// ---------- inbox: cards from people you've swapped cards with land here on their own ----------
+const CKEY='postcards.contacts.v1';
+let contacts=(()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'[]')}catch(e){return []}})();
+const saveContacts=()=>{try{localStorage.setItem(CKEY,JSON.stringify(contacts))}catch(e){}};
+const myName=()=>{const s=box.find(b=>!b.received&&b.from);return String((card&&card.from)||(s&&s.from)||'').slice(0,40)};
+const poss=n=>n?n+'’s':'their';
+const normName=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+const contactFor=name=>{const n=normName(name);return n?contacts.find(c=>normName(c.name)===n)||null:null};
+async function linkWith(owner,theirName,myLabel,via){
+ try{const C=await cloud(),me=C.uid;if(!owner||!me||owner===me)return;const {db,F}=C;
+  await F.setDoc(F.doc(db,'users',me,'contacts',owner),{name:String(theirName||'').slice(0,40),ok:true,at:F.serverTimestamp()},{merge:true});
+  await F.setDoc(F.doc(db,'users',owner,'contacts',me),{name:String(myLabel||'').slice(0,40),via:String(via||'').slice(0,40),at:F.serverTimestamp()},{merge:true});
+  if(!contacts.some(c=>c.uid===owner)){contacts.push({uid:owner,name:String(theirName||'').slice(0,40)});saveContacts()}
+ }catch(e){console.warn('link',e)}
+}
+async function deliver(p,c){
+ const C=await cloud(),{db,F}=C;
+ await F.setDoc(F.doc(db,'inbox',c.uid,'cards',p.sentId),{from:String(p.from||'').slice(0,40),at:F.serverTimestamp()});
+ p.deliveredTo=c.name;p.u=Date.now();await persist(K.box,box);
+}
+let inboxBusy=false,lastInbox=0;
+async function checkInbox(force){
+ if(inPreview||inboxBusy||(!force&&Date.now()-lastInbox<45000))return;inboxBusy=true;lastInbox=Date.now();
+ try{
+  const C=await cloud(),{db,F}=C,me=C.uid;if(!me)return;
+  // refresh contacts, and accept people who opened my cards
+  const cs=await F.getDocs(F.collection(db,'users',me,'contacts'));const list=[];
+  for(const d of cs.docs){const v=d.data(),sent=v.via&&box.find(b=>b.sentId===v.via),old=contacts.find(c=>c.uid===d.id);list.push({uid:d.id,name:(sent&&sent.to)||(old&&old.name)||v.name||''});if(v.ok!==true){try{await F.setDoc(F.doc(db,'users',me,'contacts',d.id),{ok:true},{merge:true})}catch(e){}}}
+  contacts=list;saveContacts();
+  const snapI=await F.getDocs(F.collection(db,'inbox',me,'cards'));let got=[];
+  for(const d of snapI.docs){
+   const id=d.id;
+   if(!box.some(b=>b.cloudId===id)){try{const pd=await F.getDoc(F.doc(db,'postcards',id));if(pd.exists()){const v=pd.data();box.unshift({u:Date.now(),id:uid(),to:v.to||'',from:v.from||'',created:v.created||new Date().toISOString(),card:JSON.parse(v.card),received:true,cloudId:id,isNew:true});got.push(v.from||'someone')}}catch(e){console.warn(e);continue}}
+   try{await F.deleteDoc(d.ref)}catch(e){}
+  }
+  if(got.length){box.sort((a,b)=>String(b.created).localeCompare(String(a.created)));await persist(K.box,box);renderBox();syncSoon();toast(got.length>1?`${got.length} new postcards in your mailbox ✉️`:`New postcard from ${got[0]} ✉️`)}
+  bridgePush();
+ }catch(e){console.warn('inbox',e)}finally{inboxBusy=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkInbox()});
+setInterval(()=>{if(!document.hidden)checkInbox()},60000);
 const fmtWhen=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 // ---------- first-run tips ----------
 const ONB=[
@@ -1248,13 +1382,13 @@ async function exportCard(c,to){
  let blob;try{blob=await new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(),'image/png'))}catch(e){toast('Couldn’t make the image.');return}
  const name=`postcard${to?'-'+String(to).replace(/[^\w-]+/g,'').slice(0,20):''}.png`,url=URL.createObjectURL(blob);
  let file=null;try{file=new File([blob],name,{type:'image/png'})}catch(e){}
- const canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
+ const AW=window.PostcardsAndroid;const canShare=!!(AW&&AW.shareImage)||!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
  const ov=$('#readOv'),wasOpen=!ov.hidden;
  sheetIn.innerHTML=`<h3>Your postcard image</h3><img class="expimg" src="${url}" alt="Postcard image"><p class="hint2">Press and hold the image to save it to your phone.</p><div class="sb">${canShare?'<button id="shr">Share</button>':''}${/claude\.(ai|site)|claudeusercontent/.test(location.hostname)?'':`<a href="${url}" download="${name}" id="dl">Download</a>`}<button class="pri" id="cx">Done</button></div>`;
  sheet.hidden=false;if(wasOpen)sheet.style.zIndex=80;
  onSheetClose=()=>{sheet.style.zIndex='';setTimeout(()=>URL.revokeObjectURL(url),60000)};
  $('#cx').onclick=closeSheet;
- if(canShare)$('#shr').onclick=()=>navigator.share({files:[file],title:'A postcard for you'}).catch(()=>{});
+ if(canShare)$('#shr').onclick=()=>{if(AW&&AW.shareImage){AW.shareImage(cv.toDataURL('image/png'),name);return}navigator.share({files:[file],title:'A postcard for you'}).catch(()=>{})};
 }
 $('#saveImg').onclick=()=>{closeMore();if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}exportCard(card,card.to)};
 render();route();

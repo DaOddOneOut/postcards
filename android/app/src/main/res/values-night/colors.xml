@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#0F1847</color>
+    <color name="tile">#1A2458</color>
+    <color name="thumb">#243068</color>
+    <color name="ink">#F3F1EC</color>
+    <color name="soft">#B9BDD6</color>
+    <color name="seal">#FF6A88</color>
+    <color name="brand">#0F1847</color>
+</resources>
