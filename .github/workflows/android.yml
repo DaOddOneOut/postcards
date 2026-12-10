@@ -39,6 +39,9 @@ jobs:
           else
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in $K/postcards.jks.enc -out $K/postcards.jks -pass env:KEYSTORE_PASSPHRASE
           fi
+      - name: Show the app's signing fingerprint (public; used by assetlinks.json)
+        if: env.KEYSTORE_PASSPHRASE != ''
+        run: keytool -list -v -keystore android/keystore/postcards.jks -storepass:env KEYSTORE_PASSPHRASE -alias postcards | grep -E "SHA256:" | sed 's/^/FINGERPRINT /'
       - name: Build APK
         working-directory: android
         run: gradle ${{ env.KEYSTORE_PASSPHRASE != '' && 'assembleRelease' || 'assembleDebug' }} --no-daemon --stacktrace

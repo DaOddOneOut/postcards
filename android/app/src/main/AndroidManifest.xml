@@ -24,8 +24,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Card links: turn on "Open supported links" in the app's settings to open them here -->
-            <intent-filter>
+            <!-- Card links open here; verified by daoddoneout.github.io/.well-known/assetlinks.json -->
+            <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
