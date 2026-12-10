@@ -177,11 +177,13 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ctx .grp{gap:6px}.ctx .lbl{font:700 16px Gaegu,cursive;min-width:42px;align-self:center}
 .ctx .sep{width:2px;align-self:stretch;background:color-mix(in srgb,var(--line) 18%,transparent);margin:2px 2px}
 @keyframes pop2{from{transform:translateY(-6px);opacity:0}}
-.swrow{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity}
-.swrow button{flex:none;width:54px;height:64px;border-radius:10px;border:2px solid transparent;background:color-mix(in srgb,var(--line) 7%,transparent);padding:3px;scroll-snap-align:start;display:grid;place-items:center;font-size:11px;font-weight:800}
+.swrow{display:flex;gap:10px;overflow-x:auto;padding:6px 6px 10px;scrollbar-width:thin}
+.swrow button{flex:none;width:54px;height:64px;border-radius:10px;border:2px solid transparent;background:color-mix(in srgb,var(--line) 7%,transparent);padding:3px;display:grid;place-items:center;font-size:11px;font-weight:800}
 .swrow button.on{border-color:var(--line);background:color-mix(in srgb,var(--line) 14%,transparent)}
 .swrow img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.swrow .pt{width:100%;height:100%;border-radius:6px;background-size:cover;background-position:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.swrow button:has(.pt){width:52px;height:65px;padding:0;background:none;border:0;border-radius:8px;outline:2px solid transparent;outline-offset:2px}
+.swrow button.on:has(.pt){outline-color:var(--line)}
+.swrow .pt{width:100%;height:100%;border-radius:8px;background-size:cover;background-position:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .pp .subh{margin:12px 0 4px}
 .fxrow{display:flex;flex-wrap:wrap;gap:6px}
 .fxc{position:fixed;inset:0;width:100%;height:100%;z-index:85;pointer-events:none}
@@ -190,7 +192,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 @keyframes develop{from{filter:sepia(.6) saturate(.2) contrast(.5) brightness(1.4) blur(1.5px)}}
 @keyframes devfade{0%{opacity:.95}35%{opacity:.6}100%{opacity:0}}
 .envin{width:100%;min-height:44px;border:2px dashed var(--line);border-radius:12px;padding:0 12px;background:transparent;font:20px 'Caveat',cursive;margin-top:6px}
-.swrow .ec{width:100%;height:70%;border-radius:6px;border:2px solid #1f1d1a}
+.swrow button:has(.ec){width:62px;height:44px;padding:0;background:none;border:0;border-radius:9px;outline:2px solid transparent;outline-offset:2px;align-self:center}
+.swrow button.on:has(.ec){outline-color:var(--line)}
+.swrow .ec{width:100%;height:100%;box-sizing:border-box;border-radius:9px;border:2px solid #1f1d1a;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .setchips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px}.setchips .chip{flex:none}
 .tray.locked .add:not(#addDraw),.tray.locked .actions>button,.tplbtn:disabled{opacity:.3;pointer-events:none}
 .board.img{background-size:102% 102%!important}
@@ -372,7 +376,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 html.quick,body.quick{background:transparent!important}
 body.quick>*:not(.qwrap):not(#toast){display:none!important}
 .qwrap{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,15,50,.35);z-index:90}
-.qsheet{width:min(100%,520px);background:var(--tray);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));animation:up .25s ease-out;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+.qsheet{max-height:100dvh;overflow-y:auto;box-sizing:border-box;width:min(100%,520px);background:var(--tray);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));animation:up .25s ease-out;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
 .qhead{display:flex;align-items:center;justify-content:space-between;font:700 22px Gaegu,cursive;margin-bottom:6px}
 .qx{width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:inherit;font-size:16px}
 .qlab{display:flex;align-items:center;gap:10px;font:700 18px Gaegu,cursive;margin:6px 0}
@@ -381,7 +385,7 @@ body.quick>*:not(.qwrap):not(#toast){display:none!important}
 .qpapers{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px 2px 8px}
 .qpapers button{flex:none;width:52px;height:64px;border-radius:10px;border:2px solid transparent;background:#fbf7ee center/cover;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .qpapers button.on{border-color:var(--sun,#f5c64b);box-shadow:0 0 0 2px var(--sun,#f5c64b)}
-.qsheet textarea{width:100%;min-height:110px;border-radius:14px;border:0;background:#fde58a;color:#1f1d1a;font:400 20px/1.45 'Patrick Hand',cursive;padding:12px 14px;resize:none;box-sizing:border-box}
+.qsheet textarea{width:100%;min-height:min(110px,18dvh);border-radius:14px;border:0;background:#fde58a;color:#1f1d1a;font:400 20px/1.45 'Patrick Hand',cursive;padding:12px 14px;resize:none;box-sizing:border-box}
 .qbtns{display:flex;gap:10px;margin-top:10px}.qbtns .chip{flex:1}
 .qsend{flex:1.4;border:0;border-radius:999px;background:var(--seal,#d9475f);color:#fff;font:700 20px Gaegu,cursive;min-height:48px}
 .qhint{margin:8px 2px 0;font-size:14px;opacity:.8;min-height:1em}
@@ -598,6 +602,18 @@ function renderSel(){
  if(it.type==='note')h+=`<div class="grp"><span class="lbl">color</span>${['none',...NOTE].map(c=>`<button class="sw${it.color===c?' on':''}${c==='none'?' nocol':''}" data-a="col" data-c="${c}" style="background:${c}" aria-label="Note color"></button>`).join('')}</div>`;
  b.innerHTML=h;
 }
+// Rebuild a horizontally scrolling row without jumping back to the start,
+// and keep the selected item in view (tabs, papers, seals, stamps).
+function putRow(sel,html,group){
+ const host=$(sel);if(!host)return;
+ if(host.__h===html)return;
+ const sc=()=>host.classList.contains('swrow')||host.classList.contains('fxrow')?host:host.querySelector('.setchips')||host;
+ const same=host.__g===group,old=same?sc().scrollLeft:0;
+ host.innerHTML=html;host.__h=html;host.__g=group;
+ const el=sc();el.scrollLeft=old;
+ const on=el.querySelector('.on');
+ if(on){const l=on.offsetLeft-el.offsetLeft,w=on.offsetWidth;if(l<el.scrollLeft||l+w>el.scrollLeft+el.clientWidth)el.scrollLeft=Math.max(0,l-(el.clientWidth-w)/2)}
+}
 function render(){
  paintBoard(board,card,true);
  board.classList.toggle('grab',!!(sel&&!find(sel)?.locked));board.classList.toggle('drawing',drawing);
@@ -608,14 +624,14 @@ function render(){
  for(const k of['to','from']){const i=$('#'+k);if(document.activeElement!==i)i.value=card[k]||''}
  $('#sampleNote').hidden=!card.sample;
  const SET=SETS[getSet()];
- $('#ppSets').innerHTML=setChips('ppS',getSet());
- $('#bgs').innerHTML=`<button data-bg=""${!card.bg?' class="on"':''} aria-label="Plain paper"><div class="pt" style="background:${PAPER[card.paper]||PAPER.white}"></div></button>`+SET.bg.filter(k=>BGS[k]).map(k=>[k,BGS[k]]).map(([k,n])=>`<button data-bg="${k}"${card.bg===k?' class="on"':''} aria-label="${n} paper"><div class="pt" style="background-image:url(${bgSrc(k)})"></div></button>`).join('');
+ putRow('#ppSets',setChips('ppS',getSet()),'sets');
+ putRow('#bgs',`<button data-bg=""${!card.bg?' class="on"':''} aria-label="Plain paper"><div class="pt" style="background:${PAPER[card.paper]||PAPER.white}"></div></button>`+SET.bg.filter(k=>BGS[k]).map(k=>[k,BGS[k]]).map(([k,n])=>`<button data-bg="${k}"${card.bg===k?' class="on"':''} aria-label="${n} paper"><div class="pt" style="background-image:url(${bgSrc(k)})"></div></button>`).join(''),getSet());
  $('#plainOpts').hidden=!!card.bg;
  $('#fxs').innerHTML=Object.entries(FX).map(([k,[n]])=>`<button class="chip${(card.fx||'none')===k?' on':''}" data-fx="${k}">${n}</button>`).join('');
- $('#envcols').innerHTML=Object.entries(ENVCOL).map(([k,v])=>`<button data-ec="${k}"${(card.envColor||'cream')===k?' class="on"':''} aria-label="${k} envelope"><div class="ec" style="background:${v||'#fbf0dc'}"></div></button>`).join('');
+ putRow('#envcols',Object.entries(ENVCOL).map(([k,v])=>`<button data-ec="${k}"${(card.envColor||'cream')===k?' class="on"':''} aria-label="${k} envelope"><div class="ec" style="background:${v||'#fbf0dc'}"></div></button>`).join(''),getSet());
  if(document.activeElement!==$('#envNote'))$('#envNote').value=card.envNote||'';
- $('#seals').innerHTML=SET.seals.filter(k=>SEALS.includes(k)).map(k=>`<button data-seal="${k}"${(card.seal||'heart')===k?' class="on"':''} aria-label="${k} wax seal"><img src="${sealSrc(k)}" alt=""></button>`).join('');
- $('#stamps').innerHTML=SET.stamps.filter(k=>STAMPS.includes(k)).map(k=>`<button data-stamp="${k}"${(card.stamp||'auto')===k?' class="on"':''} aria-label="${k} stamp">${k==='auto'?'photo':`<img src="art/stamp-${k}.webp" alt="">`}</button>`).join('');
+ putRow('#seals',SET.seals.filter(k=>SEALS.includes(k)).map(k=>`<button data-seal="${k}"${(card.seal||'heart')===k?' class="on"':''} aria-label="${k} wax seal"><img src="${sealSrc(k)}" alt=""></button>`).join(''),getSet());
+ putRow('#stamps',SET.stamps.filter(k=>STAMPS.includes(k)).map(k=>`<button data-stamp="${k}"${(card.stamp||'auto')===k?' class="on"':''} aria-label="${k} stamp">${k==='auto'?'photo':`<img src="art/stamp-${k}.webp" alt="">`}</button>`).join(''),getSet());
  $('#styles').innerHTML=STYLES.map(s=>`<button class="chip${card.style===s?' on':''}" data-s="${s}">${s}</button>`).join('');
  $('#papers').innerHTML=Object.entries(PAPER).map(([k,v])=>`<button class="sw${card.paper===k?' on':''}" data-p="${k}" style="background:${v}" aria-label="${k} paper"></button>`).join('');
  $('#undo').disabled=!hist.length;$('#redo').disabled=!redo.length;
@@ -779,7 +795,7 @@ $('#addSticker').onclick=()=>{
  sheet.hidden=false;
  $('#cx').onclick=closeSheet;
  sheetIn.querySelector('.tapes').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;closeSheet();const [pt,c]=TAPES[+b.dataset.t];const it=place({type:'tape',w:34,pat:pt,color:c,r:Math.round(Math.random()*30-15)});change(()=>{card.items.push(it);sel=it.id})};
- const fillStk=()=>{const k=getSet(),st=SETS[k].stk,list=st==='xmas'?XMAS:st==='BD'?BD_STK:st==='TY'?TY_STK:st==='GW'?GW_STK:st==='TR'?TR_STK:Array.isArray(st)?st:BASE_STK;$('#stSets').innerHTML=setChips('stS',k);$('#stks').innerHTML=list.map(x=>`<button data-k="${x}" aria-label="${x.replace(/^xm-/,'')}">${stkImg(x)}</button>`).join('')};
+ const fillStk=()=>{const k=getSet(),st=SETS[k].stk,list=st==='xmas'?XMAS:st==='BD'?BD_STK:st==='TY'?TY_STK:st==='GW'?GW_STK:st==='TR'?TR_STK:Array.isArray(st)?st:BASE_STK;putRow('#stSets',setChips('stS',k),'sets');$('#stks').innerHTML=list.map(x=>`<button data-k="${x}" aria-label="${x.replace(/^xm-/,'')}">${stkImg(x)}</button>`).join('')};
  fillStk();
  $('#stSets').onclick=e=>{const b=e.target.closest('[data-set]');if(!b)return;pickSet(b.dataset.set);fillStk()};
  sheetIn.querySelector('.stks').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;closeSheet();const it=place({type:'sticker',w:24,kind:b.dataset.k});change(()=>{card.items.push(it);sel=it.id})};
@@ -940,6 +956,8 @@ function route(){
 }
 addEventListener('hashchange',route);
 setTimeout(()=>checkInbox(true),1800);
+// warm up sticker and paper images so the pickers don't open with empty squares
+setTimeout(()=>{const go=()=>{const keep=[];for(const k of STICKERS){const im=new Image();im.decoding='async';im.src=`stickers/${stkKey(k)}.webp`;keep.push(im)}window.__warm=keep};(window.requestIdleCallback||setTimeout)(go,{timeout:4000})},2500);
 try{document.fonts.ready.then(()=>{for(const k in FB)delete FB[k];render()})}catch(e){}
 // ---------- voice notes ----------
 const CASSETTE=`<svg viewBox="0 0 120 78" aria-hidden="true"><rect x="3" y="3" width="114" height="72" rx="9" fill="#f0a020" stroke="#1f1d1a" stroke-width="4"/><rect x="15" y="12" width="90" height="34" rx="5" fill="#fffdf7" stroke="#1f1d1a" stroke-width="3"/><path d="M22 22h46M22 30h30" stroke="#d23b5b" stroke-width="3" stroke-linecap="round"/><g class="reel"><circle cx="40" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M40 51v14M33 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><g class="reel"><circle cx="80" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M80 51v14M73 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><circle cx="96" cy="29" r="19" fill="#e04b6b" stroke="#fff" stroke-width="4"/><circle cx="96" cy="29" r="21" fill="none" stroke="#1f1d1a" stroke-width="2.5"/><path d="M90 19v20l16-10z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
