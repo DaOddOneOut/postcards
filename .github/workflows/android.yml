@@ -23,9 +23,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Unlock the signing key
+      - name: Unlock the signing key (or make one the first time)
         if: env.KEYSTORE_PASSPHRASE != ''
-        run: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/keystore/postcards.jks.enc -out android/keystore/postcards.jks -pass env:KEYSTORE_PASSPHRASE
+        run: |
+          K=android/keystore
+          if [ ! -f $K/postcards.jks.enc ]; then
+            keytool -genkeypair -keystore $K/postcards.jks -storepass:env KEYSTORE_PASSPHRASE -keypass:env KEYSTORE_PASSPHRASE \
+              -alias postcards -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Postcards, O=RT.Animation, C=US"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in $K/postcards.jks -out $K/postcards.jks.enc -pass env:KEYSTORE_PASSPHRASE
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add $K/postcards.jks.enc
+            git commit -m "Add encrypted signing key [skip ci]"
+            git push
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in $K/postcards.jks.enc -out $K/postcards.jks -pass env:KEYSTORE_PASSPHRASE
+          fi
       - name: Build APK
         working-directory: android
         run: gradle ${{ env.KEYSTORE_PASSPHRASE != '' && 'assembleRelease' || 'assembleDebug' }} --no-daemon --stacktrace
