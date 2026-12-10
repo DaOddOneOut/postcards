@@ -1179,7 +1179,7 @@ function bridgePush(){
    const last=box.find(b=>b.received&&!lockedUntil(b))||null;
    let auth=null;try{if(fbP){const C=await cloud(),u=C.auth.currentUser;if(u){const cfg=(await import('./firebase-config.js')).default;auth={uid:u.uid,refresh:u.refreshToken,apiKey:cfg.apiKey,project:cfg.projectId}}}}catch(e){}
    const st={v:1,at:Date.now(),newCount:fresh.length,newFrom:newest?newest.from||'someone':'',newThumb:newest?await thumbOf(newest):'',newId:newest?newest.id:'',
-    lockAt:locked?lockedUntil(locked):0,lockFrom:locked?locked.from||'someone':'',lockThumb:locked?await thumbOf(locked):'',lockId:locked?locked.id:'',
+    lockAt:locked?lockedUntil(locked):0,lockFrom:locked?locked.from||'someone':'',lockThumb:'',lockId:locked?locked.id:'',
     lastFrom:last?last.from||'someone':'',lastThumb:last?await thumbOf(last):'',lastId:last?last.id:'',known:box.filter(b=>b.cloudId).map(b=>b.cloudId).slice(0,200),auth};
    AND.update(JSON.stringify(st));
   }catch(e){console.warn('bridge',e)}
@@ -1190,6 +1190,7 @@ function openById(id){const i=box.findIndex(b=>b.id===id);if(i>=0){location.hash
 // ---------- quick write (floats over the home screen from the widget) ----------
 const QPAPERS=['','bd-confetti','ty-wildflower','valentine','tr-map','gw-clouds','xmas-snow'];
 function quickWrite(){
+ document.querySelectorAll('.qwrap').forEach(x=>x.remove());
  document.body.classList.add('quick');document.documentElement.classList.add('quick');
  let bg=QPAPERS.includes(card.bg)?card.bg:'';
  const q=document.createElement('div');q.className='qwrap';q.innerHTML=`<div class="qsheet" role="dialog" aria-label="Quick card">
@@ -1214,7 +1215,7 @@ function quickWrite(){
  $('#qsend').onclick=async()=>{
   if(!msg.value.trim()){msg.focus();toast('Write a little message first.');return}
   const b=$('#qsend');b.disabled=true;b.textContent='Sealing…';
-  const c=build();syncHand(c);const entry={u:Date.now(),id:uid(),to:c.to,from:c.from,created:new Date().toISOString(),card:JSON.parse(JSON.stringify(c))};
+  await ready;const c=build();syncHand(c);const entry={u:Date.now(),id:uid(),to:c.to,from:c.from,created:new Date().toISOString(),card:JSON.parse(JSON.stringify(c))};
   box.unshift(entry);await persist(K.box,box);
   try{const url=await sendEntry(entry);const ct=contactFor(c.to);
    if(ct){try{await deliver(entry,ct);toast(`Sent to ${poss(ct.name)} mailbox ♥`);bridgePush();setTimeout(done,1400);return}catch(e){console.warn(e)}}
@@ -1250,7 +1251,7 @@ async function deliver(p,c){
 let inboxBusy=false,lastInbox=0;
 async function checkInbox(force){
  if(inPreview||inboxBusy||(!force&&Date.now()-lastInbox<45000))return;inboxBusy=true;lastInbox=Date.now();
- try{
+ try{await ready;
   const C=await cloud(),{db,F}=C,me=C.uid;if(!me)return;
   // refresh contacts, and accept people who opened my cards
   const cs=await F.getDocs(F.collection(db,'users',me,'contacts'));const list=[];
@@ -1392,13 +1393,15 @@ async function exportCard(c,to){
 }
 $('#saveImg').onclick=()=>{closeMore();if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}exportCard(card,card.to)};
 render();route();
-Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
+const ready=Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
  setTimeout(()=>{if(gFlag.get())syncBox()},800);
  if(!/^#open-/.test(location.hash))setTimeout(()=>onboarding(false),700);
  if(d&&!hist.length&&card.sample){card=d;render()}
  if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.length;if(location.hash==='#mailbox')renderBox()}
  else if(box.length)persist(K.box,box);
 }).catch(()=>{});
+// another window of the app (the quick-write sheet) may have changed things: re-read them
+async function reloadState(withDraft){try{await ready;const [d,bx]=await Promise.all([idb.get(K.draft),idb.get(K.box)]);if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.length;if(location.hash==='#mailbox')renderBox()}if(withDraft&&d){card=d;sel=null;hist=[];redo=[];render()}bridgePush()}catch(e){}}
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>

@@ -59,12 +59,15 @@ class MainActivity : Activity() {
         val data = i.data
         val hash = i.getStringExtra("hash")
         if (data != null) web.loadUrl(Web.urlFor(null, data))
-        else if (hash != null) web.evaluateJavascript("location.hash=" + org.json.JSONObject.quote(hash), null)
+        else if (hash != null) {
+            val reload = if (i.getBooleanExtra("reload", false)) "window.reloadState&&reloadState(true);" else ""
+            web.evaluateJavascript(reload + "location.hash=" + org.json.JSONObject.quote(hash), null)
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        web.evaluateJavascript("window.checkInbox&&checkInbox(true)", null)
+        web.evaluateJavascript("window.reloadState&&reloadState(false);window.checkInbox&&checkInbox(true)", null)
     }
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); web.saveState(out) }

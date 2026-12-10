@@ -53,7 +53,7 @@ class Bridge(private val act: Activity) {
     @JavascriptInterface
     fun openApp(hash: String) {
         act.runOnUiThread {
-            act.startActivity(MainActivity.intentFor(act, hash))
+            act.startActivity(MainActivity.intentFor(act, hash).putExtra("reload", true))
             act.finish()
         }
     }
