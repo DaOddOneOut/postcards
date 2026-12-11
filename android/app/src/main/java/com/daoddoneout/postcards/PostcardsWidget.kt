@@ -40,22 +40,26 @@ class PostcardsWidget : AppWidgetProvider() {
             val t = tiles(c)
             val views = if (Build.VERSION.SDK_INT >= 31) {
                 // Android shows the biggest of these that fits the widget.
+                // Android shows the biggest of these that fits. Small sizes drop the words and keep the pictures.
                 RemoteViews(mapOf(
                     SizeF(40f, 40f) to build(c, id, R.layout.widget_small, t),
-                    SizeF(40f, 130f) to build(c, id, R.layout.widget_stack, t),
-                    SizeF(150f, 40f) to build(c, id, R.layout.widget_row_compact, t),
-                    SizeF(110f, 110f) to build(c, id, R.layout.widget_column, t),
-                    SizeF(180f, 100f) to build(c, id, R.layout.widget_row, t)
+                    SizeF(100f, 40f) to build(c, id, R.layout.widget_icons_row, t),
+                    SizeF(40f, 110f) to build(c, id, R.layout.widget_icons_stack, t),
+                    SizeF(110f, 110f) to build(c, id, R.layout.widget_icons_stack, t),
+                    SizeF(250f, 40f) to build(c, id, R.layout.widget_row_compact, t),
+                    SizeF(180f, 110f) to build(c, id, R.layout.widget_column, t),
+                    SizeF(250f, 100f) to build(c, id, R.layout.widget_row, t)
                 ))
             } else {
                 val o = mgr.getAppWidgetOptions(id)
                 val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
                 val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 60)
                 val layout = when {
-                    w >= 180 && h >= 100 -> R.layout.widget_row
-                    w >= 110 && h >= 110 -> R.layout.widget_column
-                    w >= 150 -> R.layout.widget_row_compact
-                    h >= 130 -> R.layout.widget_stack
+                    w >= 250 && h >= 100 -> R.layout.widget_row
+                    w >= 180 && h >= 110 -> R.layout.widget_column
+                    w >= 250 -> R.layout.widget_row_compact
+                    h >= 110 -> R.layout.widget_icons_stack
+                    w >= 100 -> R.layout.widget_icons_row
                     else -> R.layout.widget_small
                 }
                 build(c, id, layout, t)
@@ -104,9 +108,10 @@ class PostcardsWidget : AppWidgetProvider() {
             return PendingIntent.getActivity(c, widgetId * 10 + slot, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
 
-        private fun fill(c: Context, v: RemoteViews, widgetId: Int, slot: Int, p: String, t: Tile) {
+        private fun fill(c: Context, v: RemoteViews, widgetId: Int, slot: Int, p: String, t: Tile, words: Boolean) {
             fun id(n: String) = c.resources.getIdentifier("${p}_$n", "id", c.packageName)
-            v.setTextViewText(id("label"), t.label)
+            v.setContentDescription(id("tile"), t.label + ", " + t.sub)
+            if (words) v.setTextViewText(id("label"), t.label)
             if (t.thumb != null) {
                 v.setImageViewBitmap(id("img"), t.thumb)
                 v.setViewVisibility(id("img"), View.VISIBLE); v.setViewVisibility(id("icon"), View.GONE)
@@ -116,6 +121,7 @@ class PostcardsWidget : AppWidgetProvider() {
             }
             if (t.badge > 0) { v.setTextViewText(id("badge"), if (t.badge > 9) "9+" else t.badge.toString()); v.setViewVisibility(id("badge"), View.VISIBLE) }
             else v.setViewVisibility(id("badge"), View.GONE)
+            if (!words) { v.setOnClickPendingIntent(id("tile"), intentFor(c, widgetId, slot, t)); return }
             if (t.timerAt > 0) {
                 val base = SystemClock.elapsedRealtime() + (t.timerAt - System.currentTimeMillis())
                 v.setChronometer(id("timer"), base, null, true)
@@ -130,13 +136,14 @@ class PostcardsWidget : AppWidgetProvider() {
         private fun build(c: Context, widgetId: Int, layout: Int, t: Triple<Tile, Tile, Tile>): RemoteViews {
             val v = RemoteViews(c.packageName, layout)
             val (a, b, w) = t
+            val words = layout == R.layout.widget_row || layout == R.layout.widget_row_compact || layout == R.layout.widget_column
             if (layout == R.layout.widget_small) {
-                val pick = when { a.badge > 0 -> a; b.timerAt > 0 || b.label.startsWith("Opens") -> b; else -> w }
-                fill(c, v, widgetId, 0, "s", pick)
+                val pick = when { a.badge > 0 -> a; b.label.startsWith("Opens") -> b; else -> w }
+                fill(c, v, widgetId, 0, "s", pick, false)
             } else {
-                fill(c, v, widgetId, 1, "a", a)
-                fill(c, v, widgetId, 2, "b", b)
-                fill(c, v, widgetId, 3, "c", w)
+                fill(c, v, widgetId, 1, "a", a, words)
+                fill(c, v, widgetId, 2, "b", b, words)
+                fill(c, v, widgetId, 3, "c", w, words)
             }
             return v
         }

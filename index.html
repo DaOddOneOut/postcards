@@ -940,7 +940,17 @@ function openCard(i){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)closeSheet();else if(!$('#readOv').hidden)$('#rClose').click()}});
 
+// Android back button / switching views: close whatever is on top first.
+function handleBack(){
+ if(!sheet.hidden){closeSheet();return true}
+ const ov=$('#readOv');if(ov&&!ov.hidden){ov.hidden=true;ov.innerHTML='';return true}
+ if(location.hash==='#mailbox'){location.hash='write';return true}
+ return false;
+}
+window.handleBack=handleBack;
 function route(){
+ if(!sheet.hidden&&!/^#(templates|quick)/.test(location.hash))closeSheet();
+ {const ov=$('#readOv');if(ov&&!ov.hidden&&!/^#card-/.test(location.hash)){ov.hidden=true;ov.innerHTML=''}}
  const m=location.hash.match(/^#open-([a-z0-9]{10,40})$/);
  if(m){receive(m[1]);return}
  const qm=location.hash.match(/^#quick(?:\/(.*))?$/);if(qm){const to=qm[1]?decodeURIComponent(qm[1]).slice(0,40):'';history.replaceState(null,'','#write');setTimeout(()=>quickWrite(to),0);return}

@@ -74,7 +74,10 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+        // Let the page close a sheet or card first; only then go back / leave.
+        web.evaluateJavascript("window.handleBack?handleBack():false") { r ->
+            if (r != "true") { if (web.canGoBack()) web.goBack() else finish() }
+        }
     }
 
     @Deprecated("Deprecated in Java")

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:background="@drawable/widget_bg" android:padding="3dp" android:clipToOutline="true">
+    <FrameLayout android:id="@+id/a_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:layout_margin="3dp" android:background="@drawable/tile_bg" android:padding="5dp">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="@drawable/thumb_bg" android:clipToOutline="true">
+            <ImageView android:id="@+id/a_img" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:scaleType="centerCrop" android:visibility="gone" android:contentDescription="@null" />
+            <ImageView android:id="@+id/a_icon" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:padding="4dp" android:scaleType="fitCenter" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/a_badge" android:layout_width="wrap_content" android:layout_height="20dp"
+            android:minWidth="20dp" android:layout_gravity="top|end" android:gravity="center" android:paddingHorizontal="5dp"
+            android:background="@drawable/badge_bg" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
+    <FrameLayout android:id="@+id/b_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:layout_margin="3dp" android:background="@drawable/tile_bg" android:padding="5dp">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="@drawable/thumb_bg" android:clipToOutline="true">
+            <ImageView android:id="@+id/b_img" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:scaleType="centerCrop" android:visibility="gone" android:contentDescription="@null" />
+            <ImageView android:id="@+id/b_icon" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:padding="4dp" android:scaleType="fitCenter" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/b_badge" android:layout_width="wrap_content" android:layout_height="20dp"
+            android:minWidth="20dp" android:layout_gravity="top|end" android:gravity="center" android:paddingHorizontal="5dp"
+            android:background="@drawable/badge_bg" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
+    <FrameLayout android:id="@+id/c_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:layout_margin="3dp" android:background="@drawable/tile_bg" android:padding="5dp">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="@drawable/thumb_bg" android:clipToOutline="true">
+            <ImageView android:id="@+id/c_img" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:scaleType="centerCrop" android:visibility="gone" android:contentDescription="@null" />
+            <ImageView android:id="@+id/c_icon" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:padding="4dp" android:scaleType="fitCenter" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/c_badge" android:layout_width="wrap_content" android:layout_height="20dp"
+            android:minWidth="20dp" android:layout_gravity="top|end" android:gravity="center" android:paddingHorizontal="5dp"
+            android:background="@drawable/badge_bg" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>
