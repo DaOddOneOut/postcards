@@ -379,6 +379,7 @@ body.quick>*:not(.qwrap):not(#toast){display:none!important}
 .qsheet{max-height:100dvh;overflow-y:auto;box-sizing:border-box;width:min(100%,520px);background:var(--tray);color:var(--ink);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));animation:up .25s ease-out;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
 .qhead{display:flex;align-items:center;justify-content:space-between;font:700 22px Gaegu,cursive;margin-bottom:6px}
 .qx{width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:inherit;font-size:16px}
+.qnames{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .qlab{display:flex;align-items:center;gap:10px;font:700 18px Gaegu,cursive;margin:6px 0}
 .qlab input{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px dashed rgba(255,255,255,.4);color:inherit;font:400 20px 'Patrick Hand',cursive;padding:4px 2px;outline:none}
 .qchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 0 6px}.qchips .chip{flex:none}
@@ -942,7 +943,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)cl
 function route(){
  const m=location.hash.match(/^#open-([a-z0-9]{10,40})$/);
  if(m){receive(m[1]);return}
- if(location.hash==='#quick'){history.replaceState(null,'','#write');setTimeout(quickWrite,0);return}
+ const qm=location.hash.match(/^#quick(?:\/(.*))?$/);if(qm){const to=qm[1]?decodeURIComponent(qm[1]).slice(0,40):'';history.replaceState(null,'','#write');setTimeout(()=>quickWrite(to),0);return}
+ if(location.hash==='#templates'){history.replaceState(null,'','#write');setTimeout(()=>templateSheet(),250)}
  const oc=location.hash.match(/^#card-([a-z0-9]+)$/);if(oc){history.replaceState(null,'','#mailbox');setTimeout(()=>openById(oc[1]),0)}
  const nw=location.hash.match(/^#new-([a-z-]+)(?:\/(.*))?$/);
  if(nw){history.replaceState(null,'','#write');setTimeout(()=>{const key=nw[1],to=nw[2]?decodeURIComponent(nw[2]).slice(0,40):'';
@@ -1196,7 +1198,7 @@ function bridgePush(){
    const locked=box.filter(b=>b.received&&lockedUntil(b)).sort((a,b)=>lockedUntil(a)-lockedUntil(b))[0]||null;
    const last=box.find(b=>b.received&&!lockedUntil(b))||null;
    let auth=null;try{if(fbP){const C=await cloud(),u=C.auth.currentUser;if(u){const cfg=(await import('./firebase-config.js')).default;auth={uid:u.uid,refresh:u.refreshToken,apiKey:cfg.apiKey,project:cfg.projectId}}}}catch(e){}
-   const st={v:1,at:Date.now(),newCount:fresh.length,newFrom:newest?newest.from||'someone':'',newThumb:newest?await thumbOf(newest):'',newId:newest?newest.id:'',
+   const st={v:1,newCount:fresh.length,newFrom:newest?newest.from||'someone':'',newThumb:newest?await thumbOf(newest):'',newId:newest?newest.id:'',
     lockAt:locked?lockedUntil(locked):0,lockFrom:locked?locked.from||'someone':'',lockThumb:'',lockId:locked?locked.id:'',
     lastFrom:last?last.from||'someone':'',lastThumb:last?await thumbOf(last):'',lastId:last?last.id:'',known:box.filter(b=>b.cloudId).map(b=>b.cloudId).slice(0,200),auth};
    AND.update(JSON.stringify(st));
@@ -1207,25 +1209,26 @@ function bridgePush(){
 function openById(id){const i=box.findIndex(b=>b.id===id);if(i>=0){location.hash='mailbox';setTimeout(()=>openCard(i),60)}else location.hash='mailbox'}
 // ---------- quick write (floats over the home screen from the widget) ----------
 const QPAPERS=['','bd-confetti','ty-wildflower','valentine','tr-map','gw-clouds','xmas-snow'];
-function quickWrite(){
+function quickWrite(preTo){
  document.querySelectorAll('.qwrap').forEach(x=>x.remove());
  document.body.classList.add('quick');document.documentElement.classList.add('quick');
  let bg=QPAPERS.includes(card.bg)?card.bg:'';
  const q=document.createElement('div');q.className='qwrap';q.innerHTML=`<div class="qsheet" role="dialog" aria-label="Quick card">
  <div class="qhead"><b>Quick card</b><button class="qx" id="qx" aria-label="Close">✕</button></div>
- <label class="qlab">to <input id="qto" maxlength="40" placeholder="who's it for?" autocomplete="off"></label>
+ <div class="qnames"><label class="qlab">to <input id="qto" maxlength="40" placeholder="who's it for?" autocomplete="off"></label><label class="qlab">from <input id="qfrom" maxlength="40" placeholder="your name" autocomplete="off"></label></div>
  ${contacts.length?`<div class="qchips" id="qct">${contacts.map((c,j)=>`<button class="chip" data-j="${j}">${esc(c.name||'friend')}</button>`).join('')}</div>`:''}
  <div class="qpapers" id="qpp">${QPAPERS.map(k=>`<button data-bg="${k}" class="${k===bg?'on':''}" aria-label="${esc(BGS[k]||'Plain')} paper" style="${k?`background-image:url(${bgSrc(k)})`:''}"></button>`).join('')}</div>
  <textarea id="qmsg" placeholder="say something sweet…" maxlength="400"></textarea>
  <div class="qbtns"><button class="chip" id="qmore">More options</button><button class="qsend" id="qsend">Seal &amp; send ♥</button></div>
  <p class="qhint" id="qhint"></p></div>`;
  document.body.appendChild(q);
- const to=$('#qto'),msg=$('#qmsg'),hint=$('#qhint');
+ const to=$('#qto'),msg=$('#qmsg'),hint=$('#qhint'),fr=$('#qfrom');
+ to.value=preTo||'';fr.value=myName()||localStorage.getItem('postcards.myname')||'';
  const qSel=()=>{const n=contactFor(to.value);document.querySelectorAll('#qct [data-j]').forEach(b=>b.classList.toggle('on',contacts[+b.dataset.j]===n));hint.textContent=n?`Goes straight to ${poss(n.name)} mailbox.`:to.value.trim()?'You’ll get a link to send them.':''};
  to.oninput=qSel;
  if($('#qct'))$('#qct').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;to.value=contacts[+b.dataset.j].name||'';qSel()};
  $('#qpp').onclick=e=>{const b=e.target.closest('[data-bg]');if(!b)return;bg=b.dataset.bg;document.querySelectorAll('#qpp button').forEach(x=>x.classList.toggle('on',x===b))};
- const build=()=>{const c=blank(card);c.bg=bg;c.paper='white';c.style=bg?'plain':'lines';c.to=to.value.trim();c.from=myName()||card.from||'';const st=SETS[setFor(c)];if(st&&st.seals)c.seal=st.seals[0];
+ const build=()=>{const c=blank(card);c.bg=bg;c.paper='white';c.style=bg?'plain':'lines';c.to=to.value.trim();c.from=fr.value.trim()||myName()||card.from||'';try{if(fr.value.trim())localStorage.setItem('postcards.myname',fr.value.trim())}catch(e){}const st=SETS[setFor(c)];if(st&&st.seals)c.seal=st.seals[0];
   if(msg.value.trim())c.items=[{id:uid(),type:'note',x:50,y:46,w:64,r:-2,z:1,color:NOTE[0],text:msg.value.trim(),font:'neat',ts:'m',ink:INKS[0]}];return c};
  const done=()=>{if(AND&&AND.close)AND.close();else{q.remove();document.body.classList.remove('quick');location.hash='write'}};
  $('#qx').onclick=done;
@@ -1243,14 +1246,14 @@ function quickWrite(){
    else{try{await navigator.clipboard.writeText(url);toast('Link copied. Paste it in a text.')}catch(e){}b.disabled=false;b.textContent='Seal & send ♥'}
   }catch(e){console.error(e);toast(cloudMsg(e));b.disabled=false;b.textContent='Try again'}
  };
- qSel();setTimeout(()=>(contacts.length?msg:to).focus(),150);
+ qSel();(to.value?msg:to).focus();
 }
 
 // ---------- inbox: cards from people you've swapped cards with land here on their own ----------
 const CKEY='postcards.contacts.v1';
 let contacts=(()=>{try{return JSON.parse(localStorage.getItem(CKEY)||'[]')}catch(e){return []}})();
 const saveContacts=()=>{try{localStorage.setItem(CKEY,JSON.stringify(contacts))}catch(e){}};
-const myName=()=>{const s=box.find(b=>!b.received&&b.from);return String((card&&card.from)||(s&&s.from)||'').slice(0,40)};
+const myName=()=>{const s=box.find(b=>!b.received&&b.from);let m='';try{m=localStorage.getItem('postcards.myname')||''}catch(e){}return String((card&&card.from)||(s&&s.from)||m).slice(0,40)};
 const poss=n=>n?n+'’s':'their';
 const normName=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
 const contactFor=name=>{const n=normName(name);return n?contacts.find(c=>normName(c.name)===n)||null:null};

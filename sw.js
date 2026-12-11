@@ -1,6 +1,6 @@
 // Offline support. Pages and config are network-first (always fresh when online);
 // icons, stickers and fonts are cache-first.
-const CACHE = 'postcards-v29';
+const CACHE = 'postcards-v30';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

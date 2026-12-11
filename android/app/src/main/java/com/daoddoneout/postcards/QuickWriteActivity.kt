@@ -12,7 +12,8 @@ class QuickWriteActivity : Activity() {
         web = WebView(this)
         setContentView(web)
         Web.setup(this, web, true)
-        web.loadUrl(Store.BASE + "#quick")
+        val to = intent.getStringExtra("to").orEmpty()
+        web.loadUrl(Store.BASE + "#quick" + (if (to.isNotBlank()) "/" + android.net.Uri.encode(to) else ""))
     }
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() { finish() }

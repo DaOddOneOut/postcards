@@ -13,8 +13,7 @@ class Bridge(private val act: Activity) {
     @JavascriptInterface
     fun update(json: String) {
         val app = act.applicationContext
-        Store.save(app, json)
-        PostcardsWidget.refreshAll(app)
+        if (Store.save(app, json)) PostcardsWidget.refreshAll(app)
     }
 
     @JavascriptInterface

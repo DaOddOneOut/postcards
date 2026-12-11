@@ -14,8 +14,11 @@ object Store {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun save(c: Context, json: String) {
-        val o = try { JSONObject(json) } catch (e: Exception) { return }
+    /** Returns false when nothing changed, so the widget isn't redrawn for no reason. */
+    fun save(c: Context, json: String): Boolean {
+        val sig = json.hashCode()
+        if (prefs(c).getInt("sig", 0) == sig) return false
+        val o = try { JSONObject(json) } catch (e: Exception) { return false }
         val e = prefs(c).edit()
         e.putInt("newCount", o.optInt("newCount"))
         e.putString("newFrom", o.optString("newFrom"))
@@ -33,10 +36,12 @@ object Store {
             e.putString("apiKey", a.optString("apiKey"))
             e.putString("project", a.optString("project"))
         }
+        e.putInt("sig", sig)
         e.apply()
         writeThumb(c, "new", o.optString("newThumb"))
         writeThumb(c, "lock", o.optString("lockThumb"))
         writeThumb(c, "last", o.optString("lastThumb"))
+        return true
     }
 
     private fun writeThumb(c: Context, name: String, dataUrl: String) {
@@ -53,8 +58,12 @@ object Store {
         val f = File(c.filesDir, "thumb_$name.jpg")
         if (!f.exists()) return null
         return try {
-            val o = BitmapFactory.Options().apply { inSampleSize = 1 }
-            BitmapFactory.decodeFile(f.path, o)
+            // Small is plenty for a widget tile and keeps the widget light.
+            val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(f.path, b)
+            var s = 1
+            while (b.outWidth / (s * 2) >= 200) s *= 2
+            BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s })
         } catch (e: Exception) { null }
     }
 

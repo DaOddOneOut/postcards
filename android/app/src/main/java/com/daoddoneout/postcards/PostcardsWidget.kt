@@ -24,7 +24,7 @@ class PostcardsWidget : AppWidgetProvider() {
 
     private data class Tile(
         val label: String, val sub: String, val thumb: Bitmap?, val icon: Int,
-        val badge: Int, val timerAt: Long, val hash: String?, val quick: Boolean
+        val badge: Int, val timerAt: Long, val hash: String?, val quick: Boolean, val quickTo: String = ""
     )
 
     companion object {
@@ -37,22 +37,28 @@ class PostcardsWidget : AppWidgetProvider() {
         }
 
         fun update(c: Context, mgr: AppWidgetManager, id: Int) {
+            val t = tiles(c)
             val views = if (Build.VERSION.SDK_INT >= 31) {
+                // Android shows the biggest of these that fits the widget.
                 RemoteViews(mapOf(
-                    SizeF(40f, 40f) to build(c, id, R.layout.widget_small),
-                    SizeF(110f, 110f) to build(c, id, R.layout.widget_column),
-                    SizeF(200f, 40f) to build(c, id, R.layout.widget_row)
+                    SizeF(40f, 40f) to build(c, id, R.layout.widget_small, t),
+                    SizeF(40f, 130f) to build(c, id, R.layout.widget_stack, t),
+                    SizeF(150f, 40f) to build(c, id, R.layout.widget_row_compact, t),
+                    SizeF(110f, 110f) to build(c, id, R.layout.widget_column, t),
+                    SizeF(180f, 100f) to build(c, id, R.layout.widget_row, t)
                 ))
             } else {
                 val o = mgr.getAppWidgetOptions(id)
                 val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
                 val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 60)
                 val layout = when {
-                    w >= 200 -> R.layout.widget_row
+                    w >= 180 && h >= 100 -> R.layout.widget_row
                     w >= 110 && h >= 110 -> R.layout.widget_column
+                    w >= 150 -> R.layout.widget_row_compact
+                    h >= 130 -> R.layout.widget_stack
                     else -> R.layout.widget_small
                 }
-                build(c, id, layout)
+                build(c, id, layout, t)
             }
             mgr.updateAppWidget(id, views)
         }
@@ -83,13 +89,17 @@ class PostcardsWidget : AppWidgetProvider() {
                     null, R.drawable.w_seal, 0, if (left < DAY) lockAt else 0,
                     if (Store.str(c, "lockId").isNotBlank()) "#card-" + Store.str(c, "lockId") else "#mailbox", false
                 )
-            } else Tile("Nothing sealed", "countdowns show here", null, R.drawable.w_stamp, 0, 0, "#mailbox", false)
+            } else if (lastFrom.isNotBlank()) {
+                // Nothing counting down: offer the next most useful thing.
+                Tile("Write back", "to $lastFrom", null, R.drawable.w_reply, 0, 0, null, true, lastFrom)
+            } else Tile("Templates", "start from one", null, R.drawable.w_templates, 0, 0, "#templates", false)
             val third = Tile("Write", "a quick card", null, R.drawable.w_write, 0, 0, null, true)
             return Triple(first, second, third)
         }
 
         private fun intentFor(c: Context, widgetId: Int, slot: Int, t: Tile): PendingIntent {
             val i = if (t.quick) Intent(c, QuickWriteActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .putExtra("to", t.quickTo)
                     else MainActivity.intentFor(c, t.hash ?: "#mailbox")
             return PendingIntent.getActivity(c, widgetId * 10 + slot, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
@@ -117,9 +127,9 @@ class PostcardsWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(id("tile"), intentFor(c, widgetId, slot, t))
         }
 
-        private fun build(c: Context, widgetId: Int, layout: Int): RemoteViews {
+        private fun build(c: Context, widgetId: Int, layout: Int, t: Triple<Tile, Tile, Tile>): RemoteViews {
             val v = RemoteViews(c.packageName, layout)
-            val (a, b, w) = tiles(c)
+            val (a, b, w) = t
             if (layout == R.layout.widget_small) {
                 val pick = when { a.badge > 0 -> a; b.timerAt > 0 || b.label.startsWith("Opens") -> b; else -> w }
                 fill(c, v, widgetId, 0, "s", pick)
