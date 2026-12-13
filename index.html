@@ -951,7 +951,7 @@ function openCard(i){
  $('#rb').onclick=e=>{const el=e.target.closest('.voice');if(!el)return;const it=p.card.items.find(x=>x.id===el.dataset.id);if(it)playVoice(it,el)};
  ov.hidden=false;
  let shown=false,t1,t2;
- const reveal=()=>{if(shown)return;shown=true;markOpened(p);setTimeout(()=>playFx(p.card.fx,$('#rb')),250);clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;$('#rClose').focus()};
+ const reveal=()=>{if(shown||!$('#oe'))return;shown=true;markOpened(p);setTimeout(()=>playFx(p.card.fx,$('#rb')),250);clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;$('#rClose').focus()};
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(reduce)reveal();
  else{t1=setTimeout(()=>$('#oe')?.classList.add('out'),1750);t2=setTimeout(reveal,2100);$('#oe').onclick=reveal;$('#skip').onclick=reveal}
