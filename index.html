@@ -474,7 +474,7 @@ const SEALS=['heart','red','gold','navy','green','purple','pink','snowflake','tr
 const STAMPS=['auto','island','city','mountain','coffee','rainbow','guyana','valentine','cabin','sleigh','balloons','bouquet','soup','beach'];
 const nmCls=t=>{const n=[...String(t)].length;return n>22?' s':n>15?' m':''};
 const headH=(to,from,date)=>`<div class="rhead"><div class="who"><span class="lb">To</span><b class="nm${nmCls(to)}">${esc(to)}</b></div><div class="who"><span class="lb">From</span><b class="nm${nmCls(from)}">${esc(from)}</b></div>${date?`<small>${esc(date)}</small>`:''}</div>`;
-const isEmptyPh=it=>it.type==='photo'&&(!it.src||String(it.src).startsWith('data:image/svg'));
+const isEmptyPh=it=>it.type==='photo'&&(!it.src||it.src===PH||/hold(%20|\s)to(%20|\s)add(%20|\s)photo/i.test(String(it.src).slice(0,4000)));
 const realPh=c=>(c.items||[]).find(x=>x.type==='photo'&&x.src&&!String(x.src).startsWith('data:image/svg'));
 const sealSrc=k=>`art/seal-${SEALS.includes(k)?k:'heart'}.webp`;
 const bgSrc=k=>BGS[k]?`art/paper-${k}.webp`:'';
