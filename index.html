@@ -312,6 +312,30 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .onbc img{width:86px;height:auto}.onbc h3{font:700 28px Gaegu,cursive;margin:6px 0}.onbc p{margin:0 0 12px;font-size:16px}
 .dots{display:flex;gap:6px;justify-content:center;margin-bottom:6px}.dots i{width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--line) 25%,transparent)}.dots i.on{background:var(--seal)}
 .boxsub{margin:0 0 16px;color:rgba(255,255,255,.82);font-size:15px}
+.boxtools{display:flex;align-items:center;gap:8px;margin:0 0 14px}
+.fchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px 0}.fchips::-webkit-scrollbar{display:none}
+.fchip{flex:none;min-height:40px;border-radius:999px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-weight:800;font-size:14px;padding:0 14px;white-space:nowrap}
+.fchip i{font-style:normal;opacity:.75;font-weight:700}
+.fchip.on{background:#fff;color:#1f2f8a;border-color:#fff}.fchip.on i{opacity:.6}
+.selbtn{flex:none;min-height:40px;border-radius:12px;border:0;background:transparent;color:#fff;font-weight:800;text-decoration:underline;padding:0 6px}
+.nofilter{text-align:center;padding:30px 10px;color:rgba(255,255,255,.85);font:20px 'Patrick Hand',cursive}
+.envbtn{position:relative}
+.envbtn .tick{display:none;position:absolute;z-index:3;top:-6px;left:-6px;width:30px;height:30px;border-radius:50%;background:#fff;color:#1f2f8a;border:2px solid #1f2f8a;font:900 17px/26px Nunito,sans-serif;text-align:center}
+.grid.selecting .envbtn .tick{display:block;background:rgba(255,255,255,.35);color:transparent;border-color:#fff}
+.grid.selecting .envbtn.picked .tick{background:#ffd447;color:#1f1d1a;border-color:#1f1d1a}
+.grid.selecting .envbtn:not(.picked) .e{opacity:.72}
+.grid.selecting .envbtn.picked .e{outline:3px solid #ffd447;outline-offset:4px;border-radius:6px}
+.selbar{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(94vw,460px);background:#1f1d1a;color:#fff;border-radius:18px;padding:10px 12px 12px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.selbar[hidden]{display:none}
+.sbtop{display:flex;align-items:center;gap:8px}.sbtop b{flex:1;font-size:16px}
+.sblink{min-height:40px;border:0;background:none;color:#ffd447;font-weight:800;text-decoration:underline;padding:0 8px}
+.sbx{width:40px;height:40px;border:0;background:none;color:#fff;font-size:24px;border-radius:10px}
+.sbrow{display:flex;gap:8px;margin-top:6px}.sbrow button{flex:1;min-height:46px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.sbrow button:disabled{opacity:.4}
+.sbrow .sbdel{border-color:#ff9aa9;background:rgba(224,71,95,.25)}.sbrow .sbdel.arm{background:#e0475f;border-color:#e0475f;flex:2}
+.sbrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.selecting #vBox{padding-bottom:130px}
+.tag.draft{background:rgba(255,255,255,.25);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
 .envbtn{background:none;border:0;padding:0;text-align:left;color:#fff}
 .envbtn .e{position:relative;aspect-ratio:1.45;transform:rotate(var(--r));transition:transform .2s}
@@ -352,7 +376,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
   <div class="acct" id="acct"></div>
   <div class="acct"><div class="acctc"><b>Invite a friend</b><span>Send a link. When they tap it, you can send cards straight to each other's mailbox.</span></div><div class="accbtns"><button class="acctb pri" id="invBtn">Invite</button><button class="acctb" id="frBtn">Friends</button></div></div>
   <p class="boxsub">Open a postcard and tap Send to get a link for a friend. Cards friends send you land here.</p>
+  <div class="boxtools" id="boxTools"></div>
   <div id="boxList"></div>
+  <div class="selbar" id="selBar" hidden></div>
 </main>
 </div>
 
@@ -601,6 +627,7 @@ let card=store.get(K.draft,null)||sample();
 // drafts from before: drop the example card's made-up names
 const fixNames=c=>{if(c&&c.to==='rach'&&c.from==='b'){c.to='';c.from=savedName()}return c};fixNames(card);
 let box=store.get(K.box,[]);
+let boxFilter='all',selMode=false;const picked=new Set();
 let sel=null,hist=[],redo=[];
 const pushHist=p=>{hist.push(p);if(hist.length>60)hist.shift();redo.length=0};
 const board=$('#board');
@@ -984,22 +1011,79 @@ async function doSeal(){
 }
 
 const fmt=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+const fromFriend=(p,c)=>{const ns=[normName(cName(c)),normName(c.name)].filter(Boolean);return p.received?ns.includes(normName(p.from)):(p.deliveredUid===c.uid||ns.includes(normName(p.to)))};
+function inFilter(p,f){
+ if(f==='archived')return !!p.archived;
+ if(p.archived)return false;
+ if(f==='in')return !!p.received;
+ if(f==='out')return !p.received;
+ if(f.startsWith('f:')){const c=contacts.find(x=>x.uid===f.slice(2));return c?fromFriend(p,c):false}
+ return true;
+}
 function renderBox(){
  renderAcct();setTimeout(checkReceipts,300);bridgePush();
- $('#boxCount').textContent=box.length;
+ $('#boxCount').textContent=box.filter(b=>!b.archived).length;
  const L=$('#boxList');
- if(!box.length){L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
- L.innerHTML='<div class="grid">'+box.map((p,i)=>{
+ if(!box.length){if(selMode)endSelect();$('#boxTools').innerHTML='';L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
+ const live=box.filter(b=>!b.archived),fr=contacts.filter(c=>live.some(p=>fromFriend(p,c))),nArch=box.length-live.length;
+ if(boxFilter.startsWith('f:')&&!fr.some(c=>'f:'+c.uid===boxFilter))boxFilter='all';
+ if(boxFilter==='archived'&&!nArch)boxFilter='all';
+ const chip=(k,label,n)=>`<button class="fchip${boxFilter===k?' on':''}" data-f="${esc(k)}">${esc(label)}${n!=null?` <i>${n}</i>`:''}</button>`;
+ $('#boxTools').innerHTML=`<div class="fchips" role="group" aria-label="Show">${chip('all','All',live.length)}${chip('in','Received',live.filter(p=>p.received).length)}${chip('out','Sent',live.filter(p=>!p.received).length)}${fr.map(c=>chip('f:'+c.uid,cName(c))).join('')}${nArch?chip('archived','Archived',nArch):''}</div><button class="selbtn" id="selBtn">${selMode?'Cancel':'Select'}</button>`;
+ {const row=$('#boxTools .fchips'),on=row.querySelector('.on');if(on&&on.offsetLeft+on.offsetWidth>row.clientWidth)row.scrollLeft=on.offsetLeft-12}
+ const shown=box.map((p,i)=>[p,i]).filter(([p])=>inFilter(p,boxFilter));
+ if(!shown.length){L.innerHTML=`<p class="nofilter">${boxFilter==='in'?'No cards received yet.':boxFilter==='out'?'You haven\u2019t sealed any cards yet.':'Nothing here.'}</p>`;updSelBar();return}
+ L.innerHTML='<div class="grid'+(selMode?' selecting':'')+'">'+shown.map(([p,i])=>{
   const ph=realPh(p.card),sk=p.card.items.find(x=>x.type==='sticker');
   const sp=p.card.stamp&&p.card.stamp!=='auto'&&STAMPS.includes(p.card.stamp);
   const st=sp?`<img src="art/stamp-${p.card.stamp}.webp" alt="">`:ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
   const ea=ENVART[setFor(p.card)];
   const art=ea?`<img class="eb" src="art/envelope-${ea}.webp" alt="">${NOSEAL.includes(ea)?`<img class="ts es" src="${sealSrc(p.card.seal)}" alt="">`:''}`:`<div class="ly">${envSVG(p.card)}</div><div class="ly tf">${flapH(p.card)}</div><img class="ts" src="${sealSrc(p.card.seal)}" alt="">`;
-  return `<button class="envbtn" data-i="${i}"><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}${p.card.envNote?`<em>${esc(p.card.envNote)}</em>`:''}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${p.received?'<b class="tag in">received</b>':p.openedAt?`<b class="tag ok">opened ${esc(fmtWhen(p.openedAt))}</b>`:p.sentId?'<b class="tag">sent</b>':''}from ${esc(p.from||'you')} · ${fmt(p.created)}</small></button>`;
+  return `<button class="envbtn${picked.has(p.id)?' picked':''}" data-i="${i}"${selMode?` aria-pressed="${picked.has(p.id)}"`:''}><span class="tick" aria-hidden="true">\u2713</span><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}${p.card.envNote?`<em>${esc(p.card.envNote)}</em>`:''}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${p.received?'<b class="tag in">received</b>':p.openedAt?`<b class="tag ok">opened ${esc(fmtWhen(p.openedAt))}</b>`:p.sentId?'<b class="tag">sent</b>':'<b class="tag draft">not sent</b>'}${p.received?`from ${esc(p.from||'someone')}`:`to ${esc(p.to||'someone special')}`} · ${fmt(p.created)}</small></button>`;
  }).join('')+'</div>';
+ updSelBar();
 }
-$('#boxList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openCard(+b.dataset.i)});
+// ---------- selecting several cards ----------
+function startSelect(id){selMode=true;picked.clear();if(id)picked.add(id);try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}renderBox()}
+function endSelect(){selMode=false;picked.clear();$('#selBar').hidden=true;document.body.classList.remove('selecting');renderBox()}
+function updSelBar(){
+ const bar=$('#selBar');if(!selMode){bar.hidden=true;document.body.classList.remove('selecting');return}
+ document.body.classList.add('selecting');
+ const n=picked.size,arch=boxFilter==='archived',sel=box.filter(b=>picked.has(b.id)),sent=sel.filter(b=>b.sentId).length;
+ bar.hidden=false;
+ bar.innerHTML=`<div class="sbtop"><b>${n?n+' selected':'Tap cards to select'}</b><button class="sblink" id="sbAll">Select all</button><button class="sbx" id="sbX" aria-label="Cancel selecting">\u00d7</button></div><div class="sbrow"><button id="sbArch"${n?'':' disabled'}>${arch?'Unarchive':'Archive'}</button><button class="sbdel" id="sbDel"${n?'':' disabled'}>${IC.trash}<span>Delete${n?' '+n:''}</span></button></div>`;
+ $('#sbX').onclick=endSelect;
+ $('#sbAll').onclick=()=>{const vis=box.filter(p=>inFilter(p,boxFilter));const all=vis.every(p=>picked.has(p.id));vis.forEach(p=>all?picked.delete(p.id):picked.add(p.id));renderBox()};
+ $('#sbArch').onclick=()=>{if(!n)return;const on=!arch,now=Date.now();sel.forEach(p=>{p.archived=on||undefined;if(!on)delete p.archived;p.u=now});persist(K.box,box);syncSoon();const ids=sel.map(p=>p.id);selMode=false;picked.clear();renderBox();
+  toastAction(on?(n>1?`${n} postcards archived.`:'Postcard archived.'):(n>1?`${n} postcards back in your mailbox.`:'Postcard back in your mailbox.'),'Undo',()=>{const t2=Date.now();box.forEach(p=>{if(ids.includes(p.id)){if(on)delete p.archived;else p.archived=true;p.u=t2}});persist(K.box,box);syncSoon();renderBox();toast('Undone.',true)})};
+ $('#sbDel').onclick=e=>{if(!n)return;const b=e.currentTarget;if(!b.classList.contains('arm')){b.classList.add('arm');b.innerHTML=IC.trash+`<span>${sent?`Tap again: ${sent} will be unsent`:'Tap again to delete'}</span>`;return}
+  selMode=false;picked.clear();deleteEntries(sel)};
+}
+{const L=$('#boxList');let lp=null,lpFired=false,sx=0,sy=0;
+ L.addEventListener('pointerdown',e=>{lpFired=false;const b=e.target.closest('[data-i]');if(!b||selMode)return;sx=e.clientX;sy=e.clientY;clearTimeout(lp);
+  lp=setTimeout(()=>{const p=box[+b.dataset.i];if(!p)return;lpFired=true;startSelect(p.id)},480)});
+ L.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-sx,e.clientY-sy)>10){clearTimeout(lp);lp=null}});
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>L.addEventListener(t,()=>{clearTimeout(lp);lp=null}));
+ L.addEventListener('contextmenu',e=>{if(e.target.closest('[data-i]'))e.preventDefault()});
+ L.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;
+  if(lpFired){lpFired=false;e.preventDefault();return}
+  const p=box[+b.dataset.i];if(!p)return;
+  if(selMode){picked.has(p.id)?picked.delete(p.id):picked.add(p.id);renderBox();return}
+  openCard(+b.dataset.i)});
+ $('#boxTools').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){boxFilter=f.dataset.f;if(selMode){picked.clear()}renderBox();return}
+  if(e.target.closest('#selBtn')){selMode?endSelect():startSelect(null)}});
+}
+function deleteEntries(list){
+ dropUndo();
+ const gone=list.map(p=>({p,i:box.indexOf(p)})).filter(x=>x.i>=0).sort((a,b)=>a.i-b.i);if(!gone.length)return;
+ box=box.filter(b=>!gone.some(x=>x.p===b));persist(K.box,box);renderBox();bridgePush();
+ const jobs=gone.map(x=>queueDelete(x.p)),n=gone.length;
+ toastAction(n>1?`${n} postcards deleted.`:'Postcard deleted.','Undo',()=>{jobs.forEach(cancelDelete);for(const x of gone)box.splice(Math.min(x.i,box.length),0,x.p);persist(K.box,box);renderBox();bridgePush();toast(n>1?`${n} postcards restored.`:'Postcard restored.',true);
+  for(const x of gone){const e=document.querySelector(`#boxList [data-i="${box.indexOf(x.p)}"]`);if(e){e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),800)}}
+  const f=document.querySelector(`#boxList [data-i="${box.indexOf(gone[0].p)}"]`);if(f)f.scrollIntoView({block:'nearest',behavior:'smooth'})});
+}
 function openCard(i){
+ dropUndo();
  const p=box[i];if(!p)return;
  if(p.isNew){delete p.isNew;persist(K.box,box);bridgePush()}
  if(p.received&&lockedUntil(p)){lockedView(p);return}
@@ -1025,9 +1109,7 @@ function openCard(i){
  const d=$('#rDel');
  d.onclick=()=>{
   if(!d.classList.contains('arm')){d.classList.add('arm');d.innerHTML=IC.trash+`<span>${p.sentId?'Tap again to delete and unsend':'Tap again to delete'}</span>`;return}
-  box.splice(i,1);persist(K.box,box);ov.hidden=true;ov.innerHTML='';renderBox();bridgePush();
-  const job=queueDelete(p);
-  toastAction('Postcard deleted.','Undo',()=>{cancelDelete(job);const at=Math.min(i,box.length);box.splice(at,0,p);persist(K.box,box);renderBox();bridgePush();toast('Postcard restored.',true);const e=document.querySelector(`#boxList [data-i="${at}"]`);if(e){e.scrollIntoView({block:'nearest',behavior:'smooth'});e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),800)}});
+  ov.hidden=true;ov.innerHTML='';deleteEntries([p]);
  };
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)closeSheet();else if(!$('#readOv').hidden)$('#rClose').click()}});
@@ -1036,6 +1118,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)cl
 function handleBack(){
  if(!sheet.hidden){closeSheet();return true}
  const ov=$('#readOv');if(ov&&!ov.hidden){ov.hidden=true;ov.innerHTML='';return true}
+ if(selMode){endSelect();return true}
  if(location.hash==='#mailbox'){location.hash='write';return true}
  if(sel){sel=null;render();return true}
  // on Write: ask for a second press so the app isn't closed by accident
@@ -1058,6 +1141,7 @@ function route(){
   change(()=>{if(t)card=tplCard(t,card);if(to)card.to=to;sel=null});if(t)pickSet(setFor(card)||'everyday');
   toast(to?`Making a card for ${to} 🎂`:'Template ready.')},0)}
  const v=location.hash==='#mailbox'?'box':'write';
+ if(v==='write'){dropUndo();if(selMode)endSelect()}
  $('#vWrite').hidden=v!=='write';$('#vBox').hidden=v!=='box';
  $('#tWrite').classList.toggle('on',v==='write');$('#tBox').classList.toggle('on',v==='box');
  if(v==='box')renderBox();
@@ -1234,9 +1318,11 @@ const DKEY='postcards.pendingDel.v1';
 const pendDel=()=>{try{return JSON.parse(localStorage.getItem(DKEY)||'[]')}catch(e){return []}};
 const savePend=l=>{try{localStorage.setItem(DKEY,JSON.stringify(l))}catch(e){}};
 const delTimers={};
-function finishDelete(j){if(!box.some(b=>b.id===j.id)){if(j.sentId)unsend(j);tombstone(j)}savePend(pendDel().filter(x=>x.id!==j.id));delete delTimers[j.id]}
-function queueDelete(p){const j={id:p.id,sentId:p.sentId||'',at:Date.now()};savePend(pendDel().filter(x=>x.id!==j.id).concat(j));delTimers[j.id]=setTimeout(()=>finishDelete(j),7000);return j}
-function cancelDelete(j){clearTimeout(delTimers[j.id]);delete delTimers[j.id];savePend(pendDel().filter(x=>x.id!==j.id))}
+function finishDelete(j){if(delTimers[j.id])clearTimeout(delTimers[j.id].t);if(!box.some(b=>b.id===j.id)){if(j.sentId)unsend(j);tombstone(j)}savePend(pendDel().filter(x=>x.id!==j.id));delete delTimers[j.id]}
+function queueDelete(p){const j={id:p.id,sentId:p.sentId||'',at:Date.now()};savePend(pendDel().filter(x=>x.id!==j.id).concat(j));delTimers[j.id]={j,t:setTimeout(()=>finishDelete(j),7000)};return j}
+// leaving the mailbox (or opening another card) makes pending deletes final and hides the Undo bar
+function dropUndo(){const t=$('#toast');if(t.classList.contains('act')){clearTimeout(toastT);t.hidden=true;t.classList.remove('act')}for(const k of Object.keys(delTimers))finishDelete(delTimers[k].j)}
+function cancelDelete(j){if(delTimers[j.id])clearTimeout(delTimers[j.id].t);delete delTimers[j.id];savePend(pendDel().filter(x=>x.id!==j.id))}
 setTimeout(()=>{ready.then(()=>{for(const j of pendDel())if(!delTimers[j.id])finishDelete(j)})},3000);
 async function unsend(p){try{const {db,F}=await cloud();await F.deleteDoc(F.doc(db,'postcards',p.sentId))}catch(e){}}
 
