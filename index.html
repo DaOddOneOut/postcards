@@ -288,6 +288,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 
 <style>
 .boxhead{font:700 30px/1.1 Gaegu,cursive;margin:4px 0 4px}
+.qrbox{display:flex;justify-content:center;margin:6px 0 4px}.qrbox svg{width:210px;height:210px;background:#fff;border-radius:12px;padding:8px}
+.linkbtn{background:none;border:0;color:inherit;text-decoration:underline;font:16px 'Patrick Hand',cursive;padding:10px;min-height:44px}
 .acct{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:14px;padding:10px 12px;margin:6px 0 12px;flex-wrap:wrap}
 .acctp{margin:0;font-size:14px;flex:1}.acctc{flex:1;display:grid;font-size:13px;opacity:.95}.acctc b{font:700 18px Gaegu,cursive}
 .acctb{min-height:40px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-weight:800;padding:0 14px}.acctb.pri{background:#fff;color:#1f2f8a}
@@ -336,6 +338,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 <main id="vBox" hidden>
   <h2 class="boxhead">Your mailbox</h2>
   <div class="acct" id="acct"></div>
+  <div class="acct"><div class="acctc"><b>Invite a friend</b><span>Send a link. When they tap it, you can send cards straight to each other's mailbox.</span></div><button class="acctb pri" id="invBtn">Invite</button></div>
   <p class="boxsub">Open a postcard and tap Send to get a link for a friend. Cards friends send you land here.</p>
   <div id="boxList"></div>
 </main>
@@ -413,8 +416,15 @@ body.quick>*:not(.qwrap):not(#toast){display:none!important}
 .stks button:hover{border-color:var(--line)}
 .stks{max-height:52dvh;overflow-y:auto}
 .stks img{width:100%;height:100%;object-fit:contain;display:block}
-.toast.act{display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px}.toast.act[hidden]{display:none}
-.toast.act button{border:0;border-radius:999px;background:#fff;color:#1f1d1a;font:800 15px inherit;padding:8px 16px;min-height:40px}
+.toast.act,.toast.low{top:auto!important;bottom:calc(22px + env(safe-area-inset-bottom));width:min(92vw,440px);max-width:none;font-size:19px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tup .22s ease-out}
+.toast.act{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 14px 18px 22px;text-align:left;overflow:hidden}.toast.act[hidden]{display:none}
+.toast.act button{border:0;border-radius:14px;background:#ffd447;color:#1f1d1a;font:800 20px Gaegu,cursive;padding:0 24px;min-height:50px;flex:none}
+.toast .tbar{position:absolute;left:0;right:0;bottom:0;height:5px;background:#ffd447;transform-origin:left;animation:tbar linear forwards}
+@keyframes tbar{to{transform:scaleX(0)}}
+@keyframes tup{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+.envbtn.pop{animation:pop .7s ease-out}
+@keyframes pop{0%{transform:scale(.85)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.toast.act,.toast.low,.envbtn.pop{animation:none}.toast .tbar{display:none}}
 .toast{z-index:100!important;position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:#1f1d1a;color:#fff;padding:12px 18px;border-radius:14px;z-index:70;font-weight:700;font-size:15px;max-width:90vw;text-align:center}
 </style>
 <div class="ov" id="sealOv" hidden></div>
@@ -564,9 +574,9 @@ function change(fn){const p=snap();fn();if(snap()!==p)pushHist(p);card.sample=fa
 const find=id=>card.items.find(i=>i.id===id);
 const topZ=()=>card.items.reduce((m,i)=>Math.max(m,i.z),0)+1;
 let toastT;
-function toast(m){const t=$('#toast');t.classList.remove('act');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
-function toastAction(m,label,fn,ms){const t=$('#toast');t.innerHTML=`<span>${esc(m)}</span><button type="button">${esc(label)}</button>`;t.classList.add('act');t.hidden=false;clearTimeout(toastT);
- t.querySelector('button').onclick=()=>{clearTimeout(toastT);t.hidden=true;t.classList.remove('act');fn()};toastT=setTimeout(()=>{t.hidden=true;t.classList.remove('act')},ms||6000)}
+function toast(m,low){const t=$('#toast');t.classList.remove('act');t.classList.toggle('low',!!low);t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+function toastAction(m,label,fn,ms){ms=ms||6000;const t=$('#toast');t.classList.remove('low');t.innerHTML=`<span>${esc(m)}</span><button type="button">${esc(label)}</button><i class="tbar" style="animation-duration:${ms}ms"></i>`;t.classList.add('act');t.hidden=false;clearTimeout(toastT);
+ t.querySelector('button').onclick=()=>{clearTimeout(toastT);t.hidden=true;t.classList.remove('act');fn()};toastT=setTimeout(()=>{t.hidden=true;t.classList.remove('act')},ms)}
 
 function itemHTML(it,ed){
  const st=`left:${it.x}%;top:${it.y}%;${it.type==='note'&&it.color==='none'?`width:max-content;max-width:${it.w}%`:`width:${it.w}%`};--r:${it.r}deg;z-index:${it.z};--fs:${(it.w*.1).toFixed(2)}cqw`;
@@ -969,7 +979,7 @@ function openCard(i){
   if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent=p.sentId?'Tap again to delete and unsend':'Tap again to delete';return}
   box.splice(i,1);persist(K.box,box);ov.hidden=true;ov.innerHTML='';renderBox();bridgePush();
   const job=queueDelete(p);
-  toastAction('Postcard deleted.','Undo',()=>{cancelDelete(job);const at=Math.min(i,box.length);box.splice(at,0,p);persist(K.box,box);renderBox();bridgePush();toast('Postcard restored.')});
+  toastAction('Postcard deleted.','Undo',()=>{cancelDelete(job);const at=Math.min(i,box.length);box.splice(at,0,p);persist(K.box,box);renderBox();bridgePush();toast('Postcard restored.',true);const e=document.querySelector(`#boxList [data-i="${at}"]`);if(e){e.scrollIntoView({block:'nearest',behavior:'smooth'});e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),800)}});
  };
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)closeSheet();else if(!$('#readOv').hidden)$('#rClose').click()}});
@@ -990,6 +1000,7 @@ function route(){
  {const ov=$('#readOv');if(ov&&!ov.hidden&&!/^#card-/.test(location.hash)){ov.hidden=true;ov.innerHTML=''}}
  const m=location.hash.match(/^#open-([a-z0-9]{10,40})$/);
  if(m){receive(m[1]);return}
+ const am=location.hash.match(/^#add-([a-z0-9]{12,40})$/);if(am){history.replaceState(null,'','#mailbox');setTimeout(()=>acceptInvite(am[1]),0)}
  const qm=location.hash.match(/^#quick(?:\/(.*))?$/);if(qm){const to=qm[1]?decodeURIComponent(qm[1]).slice(0,40):'';history.replaceState(null,'','#write');setTimeout(()=>quickWrite(to),0);return}
  if(location.hash==='#templates'){history.replaceState(null,'','#write');setTimeout(()=>templateSheet(),250)}
  const oc=location.hash.match(/^#card-([a-z0-9]+)$/);if(oc){history.replaceState(null,'','#mailbox');setTimeout(()=>openById(oc[1]),0)}
@@ -1223,6 +1234,57 @@ function renderAcct(){
  else el.innerHTML='<div class="acctc"><b>Keep your cards safe</b><span>Back up your mailbox so it follows you to a new phone.</span></div><button class="acctb pri" id="gIn">Back up with Google</button>';
  const i=$('#gIn'),o=$('#gOut');if(i)i.onclick=googleSignIn;if(o)o.onclick=googleSignOut;
 }
+// ---------- invite links ----------
+const IKEY='postcards.invite.v1';
+const inviteLink=t=>location.origin+location.pathname.replace(/index\.html$/,'')+'#add-'+t;
+const newToken=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};
+let qrLoad=null;
+const loadQR=()=>qrLoad||(qrLoad=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='qr.js';sc.onload=()=>ok(window.qrcode);sc.onerror=()=>{qrLoad=null;no()};document.head.appendChild(sc)}));
+async function myInvite(fresh){
+ const C=await cloud(),{db,F}=C,me=C.uid,name=myName();
+ let cur=null;try{cur=JSON.parse(localStorage.getItem(IKEY)||'null')}catch(e){}
+ if(cur&&(cur.owner!==me||fresh)){if(cur.owner===me){try{await F.deleteDoc(F.doc(db,'invites',cur.t))}catch(e){}}cur=null}
+ if(!cur||cur.name!==name){const t=cur?cur.t:newToken();
+  await F.setDoc(F.doc(db,'invites',t),{owner:me,name,at:F.serverTimestamp()});
+  cur={t,owner:me,name};try{localStorage.setItem(IKEY,JSON.stringify(cur))}catch(e){}}
+ return inviteLink(cur.t);
+}
+function inviteSheet(){
+ const name=myName();
+ sheetIn.innerHTML=`<h3>Invite a friend</h3><div id="invBody">${name?'<p class="hint2">Making your link…</p>':`<p class="hint2" style="text-align:left">First, what should friends call you?</p><input class="linkbox" id="invName" maxlength="40" placeholder="Your name" aria-label="Your name" autocomplete="given-name"><button class="wide" id="invGo" style="margin-top:10px">Make my link</button>`}</div><button class="wide ghost" id="cx">Close</button>`;
+ sheet.hidden=false;$('#cx').onclick=closeSheet;
+ const show=async fresh=>{
+  const b=$('#invBody');b.innerHTML='<p class="hint2">Making your link…</p>';
+  let url;try{url=await myInvite(fresh)}catch(e){console.warn(e);b.innerHTML=`<p class="hint2">Couldn\u2019t make a link right now. Check your connection and try again.</p><button class="wide" id="invRetry">Try again</button>`;$('#invRetry').onclick=()=>show(fresh);return}
+  const canShare=!!navigator.share;
+  b.innerHTML=`<p class="hint2" style="text-align:left;font-size:15px">When someone taps this link, you\u2019re added to each other\u2019s contacts, so cards go straight to their mailbox.</p><input class="linkbox" id="invLnk" readonly value="${esc(url)}" aria-label="Invite link"><div class="grp" style="margin:10px 0">${canShare?'<button class="wide" id="invShr" style="flex:1;margin:0">Share</button>':''}<button class="wide" id="invCp" style="flex:1;margin:0">Copy link</button></div><div class="qrbox" id="invQr" aria-label="QR code for your invite link"></div><p class="hint2">Or let them scan this with their camera.</p><button class="linkbtn" id="invReset">Reset link</button>`;
+  if(canShare)$('#invShr').onclick=()=>navigator.share({title:'Postcards',text:`${myName()||'A friend'} wants to swap postcards with you ✉️`,url}).catch(()=>{});
+  $('#invCp').onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied. Paste it in a text or DM.')}catch(e){$('#invLnk').select();toast('Select the link and copy it.')}};
+  $('#invReset').onclick=e=>{const x=e.currentTarget;if(!x.classList.contains('arm')){x.classList.add('arm');x.textContent='Tap again: old link stops working';return}show(true).then(()=>toast('New link made. The old one no longer works.'))};
+  loadQR().then(qrcode=>{const q=qrcode(0,'M');q.addData(url);q.make();const el=$('#invQr');if(el)el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}).catch(()=>{const el=$('#invQr');if(el)el.hidden=true});
+ };
+ if(name)show(false);
+ else{const go=()=>{const v=$('#invName').value.trim().slice(0,40);if(!v){$('#invName').focus();return}try{localStorage.setItem('postcards.myname',v)}catch(e){}show(false)};$('#invGo').onclick=go;$('#invName').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#invName')?.focus(),200)}
+}
+async function acceptInvite(t){
+ sheetIn.innerHTML='<h3>Opening invite…</h3><div id="acBody"></div><button class="wide ghost" id="cx">Close</button>';sheet.hidden=false;$('#cx').onclick=closeSheet;
+ const body=$('#acBody');let C,inv;
+ try{C=await cloud();const d=await C.F.getDoc(C.F.doc(C.db,'invites',t));inv=d.exists()?d.data():null}catch(e){console.warn(e);sheetIn.querySelector('h3').textContent='Couldn\u2019t open invite';body.innerHTML='<p class="hint2">Check your connection, then tap the link again.</p>';return}
+ const h=sheetIn.querySelector('h3');
+ if(!inv||!inv.owner){h.textContent='This invite doesn\u2019t work anymore';body.innerHTML='<p class="hint2">It may have been reset. Ask your friend to send you a new one.</p>';return}
+ const who=inv.name||'your friend';
+ if(inv.owner===C.uid){h.textContent='That\u2019s your own invite';body.innerHTML='<p class="hint2">Send it to a friend. When they tap it, you\u2019ll be connected.</p>';return}
+ if(contacts.some(c=>c.uid===inv.owner)){h.textContent=`You\u2019re already connected with ${who}`;body.innerHTML=`<p class="hint2">Cards you send ${esc(who)} go straight to their mailbox.</p>`;return}
+ h.textContent=`Add ${who}?`;
+ body.innerHTML=`<p class="hint2" style="text-align:left;font-size:15px">${esc(who)} invited you to swap postcards. Once you\u2019re connected, cards go straight to each other\u2019s mailbox.</p><label class="hint2" for="acName" style="display:block;text-align:left">Your name, so ${esc(who)} knows it\u2019s you</label><input class="linkbox" id="acName" maxlength="40" placeholder="Your name" value="${esc(myName())}" autocomplete="given-name"><button class="wide" id="acGo" style="margin-top:10px">Add ${esc(who)}</button>`;
+ $('#acGo').onclick=async()=>{const n=$('#acName').value.trim().slice(0,40);if(!n){$('#acName').focus();toast('Add your name first.');return}
+  try{localStorage.setItem('postcards.myname',n)}catch(e){}
+  const btn=$('#acGo');btn.disabled=true;btn.textContent='Connecting…';
+  const ok=await linkWith(inv.owner,inv.name||'',n,t);
+  if(!ok){btn.disabled=false;btn.textContent=`Add ${who}`;toast('Couldn\u2019t connect. Check your connection and try again.');return}
+  closeSheet();bridgePush();toast(`You\u2019re connected with ${who} ♥`)};
+}
+$('#invBtn').onclick=inviteSheet;
 // ---------- opened receipts ----------
 async function markOpened(p){
  if(!p||!p.received||!p.cloudId||p.openedMarked||box.some(b=>b.sentId===p.cloudId))return;
@@ -1317,7 +1379,8 @@ async function linkWith(owner,theirName,myLabel,via){
   await F.setDoc(F.doc(db,'users',me,'contacts',owner),{name:String(theirName||'').slice(0,40),ok:true,at:F.serverTimestamp()},{merge:true});
   await F.setDoc(F.doc(db,'users',owner,'contacts',me),{name:String(myLabel||'').slice(0,40),via:String(via||'').slice(0,40),at:F.serverTimestamp()},{merge:true});
   if(!contacts.some(c=>c.uid===owner)){contacts.push({uid:owner,name:String(theirName||'').slice(0,40)});saveContacts()}
- }catch(e){console.warn('link',e)}
+  return true
+ }catch(e){console.warn('link',e);return false}
 }
 async function deliver(p,c){
  const C=await cloud(),{db,F}=C;

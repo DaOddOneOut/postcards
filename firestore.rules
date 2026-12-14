@@ -53,6 +53,19 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(owner)/contacts/$(request.auth.uid)).data.get('ok', false) == true;
       allow update: if false;
     }
+    // Invite links: one per person. Anyone with the link can read who it's
+    // from; only the owner can create, rename or reset (delete) it.
+    match /invites/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if request.auth != null
+        && token.size() >= 12 && token.size() <= 40
+        && request.resource.data.owner == request.auth.uid
+        && (resource == null || resource.data.owner == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['owner','name','at'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
     match /{document=**} {
       allow read, write: if false;
     }
