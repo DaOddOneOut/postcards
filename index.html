@@ -1017,7 +1017,14 @@ function route(){
 addEventListener('hashchange',route);
 setTimeout(()=>checkInbox(true),1800);
 // warm up sticker and paper images so the pickers don't open with empty squares
-setTimeout(()=>{const go=()=>{const keep=[];for(const k of STICKERS){const im=new Image();im.decoding='async';im.src=`stickers/${stkKey(k)}.webp`;keep.push(im)}window.__warm=keep};(window.requestIdleCallback||setTimeout)(go,{timeout:4000})},2500);
+// a few at a time: firing ~100 requests at once made some fail on phones
+setTimeout(()=>{const go=()=>{const q=STICKERS.map(k=>`stickers/${stkKey(k)}.webp`),keep=[];window.__warm=keep;
+ const next=()=>{const u=q.shift();if(!u)return;const im=new Image();im.decoding='async';im.onload=im.onerror=next;im.src=u;keep.push(im)};for(let i=0;i<4;i++)next()};
+ (window.requestIdleCallback||setTimeout)(go,{timeout:4000})},2500);
+// if a sticker or art image fails to load, try again (up to 3 times) instead of showing a broken picture
+addEventListener('error',e=>{const i=e.target;if(!i||i.tagName!=='IMG')return;const src=i.getAttribute('src')||'';if(!/(^|\/)(stickers|art)\//.test(src))return;
+ const n=+(i.dataset.retry||0);if(n>=3)return;i.dataset.retry=n+1;
+ setTimeout(()=>{if(!i.isConnected)return;i.src=src.replace(/[?#].*$/,'')+'?r='+(n+1)},500*(n+1))},true);
 try{document.fonts.ready.then(()=>{for(const k in FB)delete FB[k];render()})}catch(e){}
 // ---------- voice notes ----------
 const CASSETTE=`<svg viewBox="0 0 120 78" aria-hidden="true"><rect x="3" y="3" width="114" height="72" rx="9" fill="#f0a020" stroke="#1f1d1a" stroke-width="4"/><rect x="15" y="12" width="90" height="34" rx="5" fill="#fffdf7" stroke="#1f1d1a" stroke-width="3"/><path d="M22 22h46M22 30h30" stroke="#d23b5b" stroke-width="3" stroke-linecap="round"/><g class="reel"><circle cx="40" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M40 51v14M33 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><g class="reel"><circle cx="80" cy="58" r="9" fill="#fff" stroke="#1f1d1a" stroke-width="3"/><path d="M80 51v14M73 58h14" stroke="#1f1d1a" stroke-width="2.5"/></g><circle cx="96" cy="29" r="19" fill="#e04b6b" stroke="#fff" stroke-width="4"/><circle cx="96" cy="29" r="21" fill="none" stroke="#1f1d1a" stroke-width="2.5"/><path d="M90 19v20l16-10z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;

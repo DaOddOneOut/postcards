@@ -1,6 +1,6 @@
 // Offline support. Pages and config are network-first (always fresh when online);
 // icons, stickers and fonts are cache-first.
-const CACHE = 'postcards-v38';
+const CACHE = 'postcards-v39';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './qr.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -21,6 +21,10 @@ self.addEventListener('fetch', e => {
     const req = e.request.mode === 'navigate' ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(e.request, { cache: 'no-cache' });
     e.respondWith(fetch(req).then(save).catch(() => caches.match(e.request).then(h => h || caches.match('./index.html'))));
   } else {
-    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(save)));
+    // Stickers and art: cache-first. The ?r= retry marker is ignored, and a failed download is tried once more.
+    const clean = same && u.search ? new Request(u.origin + u.pathname) : e.request;
+    const save2 = res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(clean, copy)); } return res; };
+    const get = () => fetch(clean).then(res => res.ok || !same ? res : Promise.reject(res));
+    e.respondWith(caches.match(clean).then(hit => hit || get().catch(() => new Promise(r => setTimeout(r, 700)).then(() => fetch(clean))).then(save2)));
   }
 });
