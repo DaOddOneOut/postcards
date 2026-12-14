@@ -8,6 +8,15 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#2f50dc">
 <meta name="color-scheme" content="light only">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Postcards">
+<meta property="og:title" content="You've got a postcard ✉️">
+<meta property="og:description" content="Someone made this just for you. Tap to open it.">
+<meta property="og:image" content="https://daoddoneout.github.io/postcards/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A hand-drawn envelope and the words You've got a postcard">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Postcards">
 <link rel="manifest" href="manifest.webmanifest">
@@ -292,6 +301,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 
 <style>
 .boxhead{font:700 30px/1.1 Gaegu,cursive;margin:4px 0 4px}
+.boxtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.slim{display:flex;gap:8px;margin:8px 0 14px;flex-wrap:wrap}.slim .acctb{flex:1 1 0;min-height:44px;white-space:nowrap}
+.acctb.ok{border-color:#9be3a0}
+.sheet .acct{background:#2f50dc;color:#fff;margin:4px 0 12px}
 .qrbox{display:flex;justify-content:center;margin:6px 0 4px}.qrbox svg{width:210px;height:210px;background:#fff;border-radius:12px;padding:8px}
 .linkbtn{background:none;border:0;color:inherit;text-decoration:underline;font:16px 'Patrick Hand',cursive;padding:10px;min-height:44px}
 .accbtns{display:flex;gap:8px;flex-wrap:wrap}
@@ -313,7 +326,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .dots{display:flex;gap:6px;justify-content:center;margin-bottom:6px}.dots i{width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--line) 25%,transparent)}.dots i.on{background:var(--seal)}
 .boxsub{margin:0 0 16px;color:rgba(255,255,255,.82);font-size:15px}
 .boxtools{display:flex;align-items:center;gap:8px;margin:0 0 14px}
-.fchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px 0}.fchips::-webkit-scrollbar{display:none}
+.fchips{display:flex;gap:8px;flex-wrap:wrap;flex:1;padding:2px 0}.fchips::-webkit-scrollbar{display:none}
 .fchip{flex:none;min-height:40px;border-radius:999px;border:2px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-weight:800;font-size:14px;padding:0 14px;white-space:nowrap}
 .fchip i{font-style:normal;opacity:.75;font-weight:700}
 .fchip.on{background:#fff;color:#1f2f8a;border-color:#fff}.fchip.on i{opacity:.6}
@@ -372,10 +385,8 @@ body.selecting #vBox{padding-bottom:130px}
 .go{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:14px;background:#ffd447;color:#1f1d1a;font:700 20px Gaegu,cursive;text-decoration:none}
 </style>
 <main id="vBox" hidden>
-  <h2 class="boxhead">Your mailbox</h2>
-  <div class="acct" id="acct"></div>
-  <div class="acct"><div class="acctc"><b>Invite a friend</b><span>Send a link. When they tap it, you can send cards straight to each other's mailbox.</span></div><div class="accbtns"><button class="acctb pri" id="invBtn">Invite</button><button class="acctb" id="frBtn">Friends</button></div></div>
-  <p class="boxsub">Open a postcard and tap Send to get a link for a friend. Cards friends send you land here.</p>
+  <div class="boxtop"><h2 class="boxhead">Your mailbox</h2><button class="selbtn" id="selBtn" hidden>Select</button></div>
+  <div class="slim"><button class="acctb pri" id="invBtn">Invite</button><button class="acctb" id="frBtn">Friends</button><button class="acctb" id="bkBtn">Backup</button></div>
   <div class="boxtools" id="boxTools"></div>
   <div id="boxList"></div>
   <div class="selbar" id="selBar" hidden></div>
@@ -735,7 +746,7 @@ function render(){
  $('#styles').innerHTML=STYLES.map(s=>`<button class="chip${card.style===s?' on':''}" data-s="${s}">${s}</button>`).join('');
  $('#papers').innerHTML=Object.entries(PAPER).map(([k,v])=>`<button class="sw${card.paper===k?' on':''}" data-p="${k}" style="background:${v}" aria-label="${k} paper"></button>`).join('');
  $('#undo').disabled=!hist.length;$('#redo').disabled=!redo.length;
- $('#boxCount').textContent=box.length;
+ $('#boxCount').textContent=box.filter(b=>!b.archived).length;
  renderSel();
  if(!saveDraft())toast('Couldn’t save the draft. Try fewer or smaller photos.');
 }
@@ -984,6 +995,20 @@ let sealing=false;
 $('#sealBtn').onclick=()=>{
  if(sealing)return;
  if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}
+ if(!(card.to||'').trim()){askTo();return}
+ sealChecks();
+};
+function askTo(){
+ const fr=contacts.slice().sort((a,b)=>cName(a).localeCompare(cName(b)));
+ sheetIn.innerHTML=`<h3>Who\u2019s it for?</h3><p class="hint2" style="text-align:left;font-size:15px">Their name goes on the envelope, and helps you find the card in your mailbox later.</p>${fr.length?`<div class="qchips" id="atC">${fr.map((c,j)=>`<button class="chip" data-j="${j}">${esc(cName(c))}</button>`).join('')}</div>`:''}<input class="linkbox" id="atIn" maxlength="40" placeholder="Their name" aria-label="Who it's for" autocomplete="off"><button class="wide" id="atGo" style="margin-top:10px">Seal it \u2665</button><button class="wide ghost" id="atSkip">Skip</button>`;
+ sheet.hidden=false;
+ const go=()=>{const v=$('#atIn').value.trim().slice(0,40);if(!v){$('#atIn').focus();toast('Type a name, or tap Skip.');return}closeSheet();change(()=>{card.to=v});const t=$('#to');if(t)t.value=v;sealChecks()};
+ $('#atGo').onclick=go;$('#atIn').onkeydown=e=>{if(e.key==='Enter')go()};
+ $('#atSkip').onclick=()=>{closeSheet();sealChecks()};
+ if($('#atC'))$('#atC').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;$('#atIn').value=cName(fr[+b.dataset.j]);go()};
+ setTimeout(()=>$('#atIn')?.focus(),200);
+}
+function sealChecks(){
  const empty=card.items.filter(isEmptyPh);
  if(!empty.length){doSeal();return}
  const n=empty.length;
@@ -1024,13 +1049,13 @@ function renderBox(){
  renderAcct();setTimeout(checkReceipts,300);bridgePush();
  $('#boxCount').textContent=box.filter(b=>!b.archived).length;
  const L=$('#boxList');
- if(!box.length){if(selMode)endSelect();$('#boxTools').innerHTML='';L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
+ if(!box.length){if(selMode)endSelect();$('#boxTools').innerHTML='';$('#selBtn').hidden=true;L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here. Cards friends send you land here too.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
  const live=box.filter(b=>!b.archived),fr=contacts.filter(c=>live.some(p=>fromFriend(p,c))),nArch=box.length-live.length;
  if(boxFilter.startsWith('f:')&&!fr.some(c=>'f:'+c.uid===boxFilter))boxFilter='all';
  if(boxFilter==='archived'&&!nArch)boxFilter='all';
  const chip=(k,label,n)=>`<button class="fchip${boxFilter===k?' on':''}" data-f="${esc(k)}">${esc(label)}${n!=null?` <i>${n}</i>`:''}</button>`;
- $('#boxTools').innerHTML=`<div class="fchips" role="group" aria-label="Show">${chip('all','All',live.length)}${chip('in','Received',live.filter(p=>p.received).length)}${chip('out','Sent',live.filter(p=>!p.received).length)}${fr.map(c=>chip('f:'+c.uid,cName(c))).join('')}${nArch?chip('archived','Archived',nArch):''}</div><button class="selbtn" id="selBtn">${selMode?'Cancel':'Select'}</button>`;
- {const row=$('#boxTools .fchips'),on=row.querySelector('.on');if(on&&on.offsetLeft+on.offsetWidth>row.clientWidth)row.scrollLeft=on.offsetLeft-12}
+ $('#boxTools').innerHTML=`<div class="fchips" role="group" aria-label="Show">${chip('all','All',live.length)}${chip('in','Received',live.filter(p=>p.received).length)}${chip('out','Sent',live.filter(p=>!p.received).length)}${fr.map(c=>chip('f:'+c.uid,cName(c))).join('')}${nArch?chip('archived','Archived',nArch):''}</div>`;
+ {const sb=$('#selBtn');sb.hidden=false;sb.textContent=selMode?'Cancel':'Select'}
  const shown=box.map((p,i)=>[p,i]).filter(([p])=>inFilter(p,boxFilter));
  if(!shown.length){L.innerHTML=`<p class="nofilter">${boxFilter==='in'?'No cards received yet.':boxFilter==='out'?'You haven\u2019t sealed any cards yet.':'Nothing here.'}</p>`;updSelBar();return}
  L.innerHTML='<div class="grid'+(selMode?' selecting':'')+'">'+shown.map(([p,i])=>{
@@ -1071,7 +1096,8 @@ function updSelBar(){
   if(selMode){picked.has(p.id)?picked.delete(p.id):picked.add(p.id);renderBox();return}
   openCard(+b.dataset.i)});
  $('#boxTools').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){boxFilter=f.dataset.f;if(selMode){picked.clear()}renderBox();return}
-  if(e.target.closest('#selBtn')){selMode?endSelect():startSelect(null)}});
+});
+ $('#selBtn').onclick=()=>{selMode?endSelect():startSelect(null)};
 }
 function deleteEntries(list){
  dropUndo();
@@ -1368,7 +1394,11 @@ async function googleSignIn(){
  finally{renderAcct()}
 }
 async function googleSignOut(){try{const C=await cloud();await C.U.signOut(C.auth)}catch(e){}gFlag.set(false);acct=null;renderAcct();toast('Signed out. Cards stay on this phone.')}
+function backupSheet(){
+ sheetIn.innerHTML='<h3>Backup</h3><div class="acct" id="acct"></div><button class="wide ghost" id="cx">Done</button>';sheet.hidden=false;$('#cx').onclick=closeSheet;renderAcct();
+}
 function renderAcct(){
+ {const b=$('#bkBtn');if(b){const on=gFlag.get()&&acct;b.textContent=on?'Backed up \u2713':'Backup';b.classList.toggle('ok',!!on)}}
  const el=$('#acct');if(!el)return;
  if(inPreview){el.innerHTML='<p class="acctp">Backup works in the installed app.</p>';return}
  if(window.PostcardsAndroid&&!gFlag.get()){el.innerHTML='<p class="acctp">Google backup works in the browser version (daoddoneout.github.io/postcards). Cards you get here stay on this phone.</p>';return}
@@ -1429,6 +1459,7 @@ async function acceptInvite(t){
 }
 $('#invBtn').onclick=inviteSheet;
 $('#frBtn').onclick=()=>friendsSheet();
+$('#bkBtn').onclick=backupSheet;
 function lastSentTo(c){let t='';for(const b of box)if(!b.received&&(b.deliveredUid===c.uid||(b.to&&(normName(b.to)===normName(cName(c))||normName(b.to)===normName(c.name)))))if(!t||b.created>t)t=b.created;return t}
 function friendsSheet(){
  const list=contacts.slice().sort((a,b)=>cName(a).localeCompare(cName(b)));
@@ -1560,7 +1591,7 @@ async function checkInbox(force){
   // refresh contacts, and accept people who opened my cards
   const cs=await F.getDocs(F.collection(db,'users',me,'contacts'));const list=[];
   for(const d of cs.docs){const v=d.data(),sent=v.via&&box.find(b=>b.sentId===v.via),old=contacts.find(c=>c.uid===d.id);list.push({uid:d.id,name:(sent&&sent.to)||(old&&old.name)||v.name||''});if(v.ok!==true){try{await F.setDoc(F.doc(db,'users',me,'contacts',d.id),{ok:true},{merge:true})}catch(e){}}}
-  contacts=list;saveContacts();
+  const chg=JSON.stringify(list)!==JSON.stringify(contacts);contacts=list;saveContacts();if(chg&&location.hash==='#mailbox'&&!selMode)renderBox();
   const snapI=await F.getDocs(F.collection(db,'inbox',me,'cards'));let got=[];
   for(const d of snapI.docs){
    const id=d.id;
@@ -1702,11 +1733,11 @@ const ready=Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
  if(!/^#open-/.test(location.hash))setTimeout(()=>onboarding(false),700);
  fixNames(d);
  if(d&&!hist.length&&card.sample){card=d;render()}
- if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.length;if(location.hash==='#mailbox')renderBox()}
+ if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.filter(b=>!b.archived).length;if(location.hash==='#mailbox')renderBox()}
  else if(box.length)persist(K.box,box);
 }).catch(()=>{});
 // another window of the app (the quick-write sheet) may have changed things: re-read them
-async function reloadState(withDraft){try{await ready;const [d,bx]=await Promise.all([idb.get(K.draft),idb.get(K.box)]);if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.length;if(location.hash==='#mailbox')renderBox()}if(withDraft&&d){card=d;sel=null;hist=[];redo=[];render()}bridgePush()}catch(e){}}
+async function reloadState(withDraft){try{await ready;const [d,bx]=await Promise.all([idb.get(K.draft),idb.get(K.box)]);if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.filter(b=>!b.archived).length;if(location.hash==='#mailbox')renderBox()}if(withDraft&&d){card=d;sel=null;hist=[];redo=[];render()}bridgePush()}catch(e){}}
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)|claudeusercontent/.test(location.hostname)){const had=!!navigator.serviceWorker.controller;let done=false;
  // when a newer version arrives, switch to it right away (only if nothing is being edited in a sheet)
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done||!sheet.hidden||document.body.classList.contains('quick'))return;done=true;location.reload()});
