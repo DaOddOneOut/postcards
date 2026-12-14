@@ -7,6 +7,7 @@
 <meta name="claude:search" content="A hand-drawn postcard maker web app. You decorate a paper card with sticky notes, polaroid photos and doodle stickers, drag and rotate them, pick a paper style, then seal it in an envelope that lands in your mailbox. It looks like a scrapbook or stationery set on a cobalt-blue desk, similar to a digital letter or scrapbooking app.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#2f50dc">
+<meta name="color-scheme" content="light only">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Postcards">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,7 +22,7 @@
    PICTURE: the postcard itself, big, at the top — you build it directly.
    COLOUR and TYPE: cobalt desk, warm paper, pastel notes, cherry seal; Gaegu titles, Patrick Hand writing, Nunito controls.
    LAYOUT: one phone-width column: header, to/from, card, tools, seal button. */
-:root{color-scheme:light dark;--bg:light-dark(#2f50dc,#0f1847);--bg2:light-dark(#2643c4,#0b1338);--on:#fff;--paper:#fffdf7;--tray:light-dark(#fffdf7,#1a2458);--ink:light-dark(#1f1d1a,#f3f1ec);--card-ink:#1f1d1a;--soft:light-dark(#6b6660,#b9bdd6);--line:light-dark(#1f1d1a,#c9cde6);--seal:#e04b6b;--focus:#ffd447}
+:root{color-scheme:light;--bg:light-dark(#2f50dc,#0f1847);--bg2:light-dark(#2643c4,#0b1338);--on:#fff;--paper:#fffdf7;--tray:light-dark(#fffdf7,#1a2458);--ink:light-dark(#1f1d1a,#f3f1ec);--card-ink:#1f1d1a;--soft:light-dark(#6b6660,#b9bdd6);--line:light-dark(#1f1d1a,#c9cde6);--seal:#e04b6b;--focus:#ffd447}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-tap-highlight-color:transparent}
@@ -44,6 +45,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .tabs{display:flex;background:var(--bg2);border-radius:999px;padding:4px}
 .tabs a{color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:9px 14px;border-radius:999px;min-height:40px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .tabs a.on{background:#fff;color:#1f2f8a}
+.logo{flex:0 1 auto;white-space:nowrap}.tabs{flex:none}
+@media (max-width:430px){.logo{font-size:clamp(26px,8.6vw,36px)}.tabs a{padding:8px 11px;font-size:14px;gap:5px}header{gap:8px}}
+@media (max-width:350px){.tabs a{padding:7px 9px;font-size:13px}}
 .count{background:var(--seal);color:#fff;border-radius:999px;font-size:13px;padding:0 7px;line-height:20px}
 </style>
 <div class="wrap">
@@ -353,7 +357,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 </div>
 
 <style>
-.ov{position:fixed;inset:0;z-index:50;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.ov{position:fixed;inset:0;z-index:50;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:max(14px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom));overflow:auto}.ov>*{margin-block:auto}
 .env{position:relative;width:min(78vw,330px);aspect-ratio:760/569;perspective:700px;margin-top:22vh}
 .env .flap svg{filter:none}
 .env>*{position:absolute;inset:0}
@@ -375,6 +379,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .ovmsg{font:700 26px Gaegu,cursive;color:#fff;margin:26px 0 0;opacity:0;animation:fade .3s 1.6s forwards;text-align:center}
 @keyframes fade{to{opacity:1}}
 .reader{width:min(100%,520px)}
+.reader #rb{width:min(100%,calc((100svh - 300px)*.8));min-width:min(100%,260px);margin-inline:auto}
 .rhead{margin:0 0 14px;color:#fff}
 .rhead .who{display:flex;align-items:baseline;gap:10px;min-width:0}
 .rhead .lb{font:800 12px Nunito,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.72);width:46px;flex:none}
@@ -394,6 +399,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .tapskip{text-align:center;color:rgba(255,255,255,.7);font-size:14px;margin-top:22px}
 .reader .it{cursor:default;touch-action:auto}
 @keyframes rise{from{transform:translateY(40%) scale(.55) rotate(-4deg);opacity:0}}
+.getapp{position:relative;margin-top:16px;background:#fffdf7;color:#1f1d1a;border-radius:16px;padding:14px 44px 14px 16px;box-shadow:0 6px 0 rgba(10,20,80,.25)}
+.getapp b{display:block;font:700 21px/1.2 Gaegu,cursive;margin-bottom:4px}.getapp span{display:block;font-size:15px}
+.getapp small{display:block;font-size:13px;opacity:.7;margin-top:8px}.getapp ol{margin:8px 0 0;padding-left:20px;font-size:15px}.getapp ol b{display:inline;font:inherit;font-weight:800}
+.gabtn{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;border-radius:14px;background:#e0475f;color:#fff;font-weight:800;text-decoration:none}
+.getapp .gx{position:absolute;top:6px;right:6px;width:40px;height:40px;border:0;background:none;font-size:24px;color:#1f1d1a;border-radius:10px}
 .rbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.rbtns>button{flex:1 1 0;white-space:nowrap}.rbtns.r2{margin-top:8px}.rbtns.r2 button{font-size:15px;padding:0 10px}
 .rbtns button{min-height:46px;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font-weight:800;padding:0 16px}
 .rbtns .pri{background:#fff;color:#1f2f8a}
@@ -474,6 +484,16 @@ const SEALS=['heart','red','gold','navy','green','purple','pink','snowflake','tr
 const STAMPS=['auto','island','city','mountain','coffee','rainbow','guyana','valentine','cabin','sleigh','balloons','bouquet','soup','beach'];
 const nmCls=t=>{const n=[...String(t)].length;return n>22?' s':n>15?' m':''};
 const headH=(to,from,date)=>`<div class="rhead"><div class="who"><span class="lb">To</span><b class="nm${nmCls(to)}">${esc(to)}</b></div><div class="who"><span class="lb">From</span><b class="nm${nmCls(from)}">${esc(from)}</b></div>${date?`<small>${esc(date)}</small>`:''}</div>`;
+const APK_URL='https://github.com/DaOddOneOut/postcards/releases/download/android/Postcards.apk';
+function appBanner(p){
+ if(!p||!p.received||window.PostcardsAndroid||inPreview)return;
+ try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone||localStorage.getItem('postcards.appbanner.x'))return}catch(e){return}
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/i.test(ua);
+ if(!ios&&!and)return;
+ const body=$('#rbody');if(!body||$('#getApp'))return;
+ body.insertAdjacentHTML('beforeend',`<div class="getapp" id="getApp"><button class="gx" id="gaX" aria-label="Hide">\u00d7</button><b>Keep your postcards in one place</b>${and?`<span>Get the Postcards app to send cards back and get new ones in your mailbox.</span><a class="gabtn" href="${APK_URL}">Download the Android app</a><small>Your phone will ask you to allow installing from this source. That\u2019s expected for apps shared by friends.</small>`:`<span>Add Postcards to your Home Screen so your mailbox is one tap away.</span><ol><li>Tap the Share button (the square with an arrow \u2191) at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>.</li></ol>`}</div>`);
+ $('#gaX').onclick=()=>{try{localStorage.setItem('postcards.appbanner.x','1')}catch(e){}$('#getApp').remove()};
+}
 const isEmptyPh=it=>it.type==='photo'&&(!it.src||it.src===PH||/hold(%20|\s)to(%20|\s)add(%20|\s)photo/i.test(String(it.src).slice(0,4000)));
 const realPh=c=>(c.items||[]).find(x=>x.type==='photo'&&x.src&&!String(x.src).startsWith('data:image/svg'));
 const sealSrc=k=>`art/seal-${SEALS.includes(k)?k:'heart'}.webp`;
@@ -993,7 +1013,7 @@ function openCard(i){
  $('#rb').onclick=e=>{const el=e.target.closest('.voice');if(!el)return;const it=p.card.items.find(x=>x.id===el.dataset.id);if(it)playVoice(it,el)};
  ov.hidden=false;
  let shown=false,t1,t2;
- const reveal=()=>{if(shown||!$('#oe'))return;shown=true;markOpened(p);setTimeout(()=>playFx(p.card.fx,$('#rb')),250);clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;$('#rClose').focus()};
+ const reveal=()=>{if(shown||!$('#oe'))return;shown=true;markOpened(p);setTimeout(()=>playFx(p.card.fx,$('#rb')),250);clearTimeout(t1);clearTimeout(t2);$('#oe').remove();$('#skip').remove();$('#rbody').hidden=false;ov.scrollTop=0;appBanner(p);try{$('#rClose').focus({preventScroll:true})}catch(x){}};
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(reduce)reveal();
  else{t1=setTimeout(()=>$('#oe')?.classList.add('out'),1750);t2=setTimeout(reveal,2100);$('#oe').onclick=reveal;$('#skip').onclick=reveal}
@@ -1194,9 +1214,11 @@ function sendSheet(p,fresh){
    show(url);if(note)$('#sendBody').insertAdjacentHTML('afterbegin',`<p class="hint2" style="text-align:left">${esc(note)}</p>`);bridgePush()}catch(e){console.error(e);mk.disabled=false;mk.textContent='Try again';const m=e.message==='toobig'?'This card is too big to send. Try removing a voice note or a few photos.':cloudMsg(e);toast(m);
    let det=$('#sendErr');if(!det){det=document.createElement('p');det.id='sendErr';det.className='hint2';det.style.cssText='text-align:left;color:var(--seal);font-size:14px';mk.after(det)}det.textContent=m+(e.code?' (error: '+e.code+')':(e.message&&!['preview','nocfg','toobig'].includes(e.message)?' ('+e.message.slice(0,120)+')':''))}};
 }
+// switch to the mailbox right away (a hash change would fire later and close the card we're opening)
+function toMailboxNow(){history.replaceState(null,'','#mailbox');route()}
 async function receive(id){
  const have=box.findIndex(b=>b.cloudId===id);
- if(have>=0){location.hash='mailbox';openCard(have);return}
+ if(have>=0){toMailboxNow();openCard(have);return}
  toast('Opening your postcard…');
  try{
   const {db,F}=await cloud();
@@ -1205,7 +1227,7 @@ async function receive(id){
   const d=snapD.data(),entry={u:Date.now(),id:uid(),to:d.to||'',from:d.from||'',created:d.created||new Date().toISOString(),card:JSON.parse(d.card),received:true,cloudId:id};
   box.unshift(entry);await persist(K.box,box);syncSoon();
   if(d.owner)linkWith(d.owner,d.from,myName()||d.to,id);
-  location.hash='mailbox';openCard(0);
+  toMailboxNow();openCard(0);
  }catch(e){toast(cloudMsg(e));location.hash='mailbox'}
 }
 const DKEY='postcards.pendingDel.v1';
