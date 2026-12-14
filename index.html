@@ -1465,7 +1465,10 @@ const ready=Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
 }).catch(()=>{});
 // another window of the app (the quick-write sheet) may have changed things: re-read them
 async function reloadState(withDraft){try{await ready;const [d,bx]=await Promise.all([idb.get(K.draft),idb.get(K.box)]);if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.length;if(location.hash==='#mailbox')renderBox()}if(withDraft&&d){card=d;sel=null;hist=[];redo=[];render()}bridgePush()}catch(e){}}
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)|claudeusercontent/.test(location.hostname)){const had=!!navigator.serviceWorker.controller;let done=false;
+ // when a newer version arrives, switch to it right away (only if nothing is being edited in a sheet)
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done||!sheet.hidden||document.body.classList.contains('quick'))return;done=true;location.reload()});
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})}}catch(e){}
 }
 </script>
 </body>
