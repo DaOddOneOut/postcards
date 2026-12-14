@@ -413,6 +413,8 @@ body.quick>*:not(.qwrap):not(#toast){display:none!important}
 .stks button:hover{border-color:var(--line)}
 .stks{max-height:52dvh;overflow-y:auto}
 .stks img{width:100%;height:100%;object-fit:contain;display:block}
+.toast.act{display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px}.toast.act[hidden]{display:none}
+.toast.act button{border:0;border-radius:999px;background:#fff;color:#1f1d1a;font:800 15px inherit;padding:8px 16px;min-height:40px}
 .toast{z-index:100!important;position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:#1f1d1a;color:#fff;padding:12px 18px;border-radius:14px;z-index:70;font-weight:700;font-size:15px;max-width:90vw;text-align:center}
 </style>
 <div class="ov" id="sealOv" hidden></div>
@@ -562,7 +564,9 @@ function change(fn){const p=snap();fn();if(snap()!==p)pushHist(p);card.sample=fa
 const find=id=>card.items.find(i=>i.id===id);
 const topZ=()=>card.items.reduce((m,i)=>Math.max(m,i.z),0)+1;
 let toastT;
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+function toast(m){const t=$('#toast');t.classList.remove('act');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+function toastAction(m,label,fn,ms){const t=$('#toast');t.innerHTML=`<span>${esc(m)}</span><button type="button">${esc(label)}</button>`;t.classList.add('act');t.hidden=false;clearTimeout(toastT);
+ t.querySelector('button').onclick=()=>{clearTimeout(toastT);t.hidden=true;t.classList.remove('act');fn()};toastT=setTimeout(()=>{t.hidden=true;t.classList.remove('act')},ms||6000)}
 
 function itemHTML(it,ed){
  const st=`left:${it.x}%;top:${it.y}%;${it.type==='note'&&it.color==='none'?`width:max-content;max-width:${it.w}%`:`width:${it.w}%`};--r:${it.r}deg;z-index:${it.z};--fs:${(it.w*.1).toFixed(2)}cqw`;
@@ -858,7 +862,7 @@ function photoSheet(it){
  $('#rep').onclick=()=>{replaceId=it.id;closeSheet();$('#file').click()};
  sheetIn.querySelector('.fl').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;sheetIn.querySelectorAll('.fl button').forEach(x=>x.classList.toggle('on',x===b));it.filter=b.dataset.f;live()};
 }
-$('#addVoice').onclick=()=>voiceSheet(null);
+$('#addVoice').onclick=()=>{if(card.items.filter(x=>x.type==='voice').length>=6){toast('That\u2019s 6 voice notes \u2014 the most one card can carry.');return}voiceSheet(null)};
 $('#tplBtn').onclick=()=>templateSheet();
 $('#addPhoto').onclick=()=>{replaceId=null;$('#file').click()};
 $('#file').onchange=async e=>{
@@ -963,7 +967,9 @@ function openCard(i){
  const d=$('#rDel');
  d.onclick=()=>{
   if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent=p.sentId?'Tap again to delete and unsend':'Tap again to delete';return}
-  if(p.sentId)unsend(p);tombstone(p);box.splice(i,1);persist(K.box,box);ov.hidden=true;ov.innerHTML='';renderBox();toast('Postcard deleted.');
+  box.splice(i,1);persist(K.box,box);ov.hidden=true;ov.innerHTML='';renderBox();bridgePush();
+  const job=queueDelete(p);
+  toastAction('Postcard deleted.','Undo',()=>{cancelDelete(job);const at=Math.min(i,box.length);box.splice(at,0,p);persist(K.box,box);renderBox();bridgePush();toast('Postcard restored.')});
  };
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!sheet.hidden)closeSheet();else if(!$('#readOv').hidden)$('#rClose').click()}});
@@ -1139,7 +1145,7 @@ function sendSheet(p,fresh){
   mk.disabled=true;mk.textContent='Sending…';
   const ct=pickedCt();
   try{const url=await sendEntry(p);let note='';if(ct){try{await deliver(p,ct);note=`Delivered to ${poss(ct.name)} mailbox ♥ It shows up next time they open Postcards. You can still share the link below.`}catch(e2){console.warn(e2);note=`Couldn’t drop it in ${poss(ct.name)} mailbox. Send them the link instead.`}}
-   show(url);if(note)$('#sendBody').insertAdjacentHTML('afterbegin',`<p class="hint2" style="text-align:left">${esc(note)}</p>`);bridgePush()}catch(e){console.error(e);mk.disabled=false;mk.textContent='Try again';const m=e.message==='toobig'?'This card is too big to send. Try fewer photos.':cloudMsg(e);toast(m);
+   show(url);if(note)$('#sendBody').insertAdjacentHTML('afterbegin',`<p class="hint2" style="text-align:left">${esc(note)}</p>`);bridgePush()}catch(e){console.error(e);mk.disabled=false;mk.textContent='Try again';const m=e.message==='toobig'?'This card is too big to send. Try removing a voice note or a few photos.':cloudMsg(e);toast(m);
    let det=$('#sendErr');if(!det){det=document.createElement('p');det.id='sendErr';det.className='hint2';det.style.cssText='text-align:left;color:var(--seal);font-size:14px';mk.after(det)}det.textContent=m+(e.code?' (error: '+e.code+')':(e.message&&!['preview','nocfg','toobig'].includes(e.message)?' ('+e.message.slice(0,120)+')':''))}};
 }
 async function receive(id){
@@ -1156,6 +1162,14 @@ async function receive(id){
   location.hash='mailbox';openCard(0);
  }catch(e){toast(cloudMsg(e));location.hash='mailbox'}
 }
+const DKEY='postcards.pendingDel.v1';
+const pendDel=()=>{try{return JSON.parse(localStorage.getItem(DKEY)||'[]')}catch(e){return []}};
+const savePend=l=>{try{localStorage.setItem(DKEY,JSON.stringify(l))}catch(e){}};
+const delTimers={};
+function finishDelete(j){if(!box.some(b=>b.id===j.id)){if(j.sentId)unsend(j);tombstone(j)}savePend(pendDel().filter(x=>x.id!==j.id));delete delTimers[j.id]}
+function queueDelete(p){const j={id:p.id,sentId:p.sentId||'',at:Date.now()};savePend(pendDel().filter(x=>x.id!==j.id).concat(j));delTimers[j.id]=setTimeout(()=>finishDelete(j),7000);return j}
+function cancelDelete(j){clearTimeout(delTimers[j.id]);delete delTimers[j.id];savePend(pendDel().filter(x=>x.id!==j.id))}
+setTimeout(()=>{ready.then(()=>{for(const j of pendDel())if(!delTimers[j.id])finishDelete(j)})},3000);
 async function unsend(p){try{const {db,F}=await cloud();await F.deleteDoc(F.doc(db,'postcards',p.sentId))}catch(e){}}
 
 // ---------- backup: Google sign-in + mailbox sync ----------
