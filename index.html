@@ -975,7 +975,7 @@ function handleBack(){
  if(location.hash==='#mailbox'){location.hash='write';return true}
  if(sel){sel=null;render();return true}
  // on Write: ask for a second press so the app isn't closed by accident
- if(Date.now()-(handleBack.t||0)<2000)return false;
+ if(Date.now()-(handleBack.t||0)<2000){handleBack.t=0;if(AND&&AND.close){AND.close();return true}return false}
  handleBack.t=Date.now();toast('Press back again to close Postcards');return true;
 }
 window.handleBack=handleBack;
