@@ -496,6 +496,12 @@ body.selecting .toast.act,body.selecting .toast.low{bottom:calc(130px + env(safe
 .getapp .openapp.sm{display:inline-flex;min-height:36px;margin-top:4px;padding:0 10px;font-size:13px;border-width:1.5px}
 .gabtn{flex:none;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:12px;background:#e0475f;color:#fff;font-weight:800;text-decoration:none}
 .getapp .gx{flex:none;width:40px;height:40px;border:0;background:none;font-size:22px;color:#1f1d1a;border-radius:10px}
+.getapp .bkstep{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:#fff4c9}.getapp .bkstep .acctb{margin-top:8px}
+.getapp .bkdone{margin-top:8px;color:#2f7d4f;font-weight:800}
+.movedban{display:flex;align-items:center;gap:10px;margin:0 0 10px;background:#fff4c9;color:#1f1d1a;border-radius:14px;padding:8px 6px 8px 12px;box-shadow:0 4px 0 rgba(10,20,80,.25)}
+.movedban .gt{flex:1;min-width:0}.movedban b{display:block;font:700 18px/1.15 Gaegu,cursive}.movedban small{display:block;font-size:13px;opacity:.8}
+.movedban .openapp{margin:0;min-height:40px;padding:0 12px;font-size:14px;flex:none}.movedban .gx{flex:none;width:36px;height:40px;border:0;background:none;font-size:22px;color:#1f1d1a}
+.onb .why{font-size:15px;line-height:1.4;margin:4px 0 0}
 .getapp.big{display:block;padding:14px 16px;margin:14px 0 4px;box-shadow:none;border:2px solid #1f1d1a}
 .getapp.big .gabtn{margin:10px 0 8px}.getapp.big ol{margin:8px 0 0;padding-left:20px;font-size:15px}.getapp.big ol b{display:inline;font:inherit;font-weight:800}
 .reader:has(#rx) #rb{width:min(100%,calc((100svh - 372px)*.8))}
@@ -604,10 +610,17 @@ function appBanner(p){
 }
 const appOpenUrl=q=>'intent://daoddoneout.github.io/postcards/?'+q+'#Intent;scheme=https;package=com.daoddoneout.postcards;end';
 const openInAppHTML=(q,label)=>webPhone()==='and'?`<a class="openapp" href="${appOpenUrl(q)}">${label||'Open in the app'}</a>`:'';
+// moving from the browser to the app: back up first so the app can sign in to the same mailbox
+const hasStuff=()=>box.some(b=>!b.sample)||contacts.length>0||(drafts||[]).length>0;
+function bkStepHTML(){
+ if(gFlag.get())return `<small class="bkdone">\u2713 Backed up. In the app, tap <b>Backup</b> and sign in with Google, and your cards and friends come with you.</small>`;
+ if(!hasStuff())return '';
+ return `<div class="bkstep"><small><b>Step 1: Back up first</b> so your cards and friends follow you into the app.</small><button class="acctb pri" data-bkfirst>Back up with Google</button></div><small style="margin-top:8px"><b>Step 2:</b> Get the app, then sign in with the same Google account.</small>`;
+}
 // fuller version for the invite screen
 function appPromoHTML(q){
  const k=webPhone();if(!k)return '';
- return k==='and'?`<div class="getapp big"><b>Get the Postcards app</b><small>Cards from friends show up in your mailbox, and you can write back any time.</small><a class="gabtn" href="${APK_URL}">Download the Android app</a><small>Your phone will ask you to allow installing from this source. That\u2019s expected for apps shared by friends.</small>${q?`<small style="margin-top:10px"><b>Installed it?</b> Tap below so the app gets this too.</small>${openInAppHTML(q)}`:''}</div>`
+ return k==='and'?`<div class="getapp big"><b>Get the Postcards app</b><small>Cards from friends show up in your mailbox, and you can write back any time.</small>${bkStepHTML()}<a class="gabtn" href="${APK_URL}">Download the Android app</a><small>Your phone will ask you to allow installing from this source. That\u2019s expected for apps shared by friends.</small>${q?`<small style="margin-top:10px"><b>Installed it?</b> Tap below so the app gets this too.</small>${openInAppHTML(q)}`:''}</div>`
   :`<div class="getapp big"><b>Keep Postcards on your Home Screen</b><small>So your mailbox is one tap away.</small><ol><li>Tap the Share button (the square with an arrow \u2191) at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>.</li></ol></div>`;
 }
 const isEmptyPh=it=>it.type==='photo'&&(!it.src||it.src===PH||/hold(%20|\s)to(%20|\s)add(%20|\s)photo/i.test(String(it.src).slice(0,4000)));
@@ -1607,7 +1620,9 @@ async function finishGoogle(t){
    if(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use'){await U.signInWithCredential(auth,U.GoogleAuthProvider.credentialFromError(e)||cred)}
    else throw e;
   }
-  gFlag.set(true);toast('Backed up! Your mailbox now follows your Google account.');await syncBox();bridgePush();
+  gFlag.set(true);const before=box.length;await syncBox();bridgePush();try{await checkInbox(true)}catch(e){}
+  toast(box.length>before||contacts.length?'You\u2019re signed in. Your cards and friends are here.':'Backed up! Your mailbox now follows your Google account.');
+  document.querySelectorAll('[data-bkfirst]').forEach(b=>{const w=b.closest('.bkstep');if(w)w.outerHTML=bkStepHTML()});
  }catch(e){console.error(e);toast('Couldn\u2019t finish the backup. Tap Backup and try again.')}
  finally{renderAcct()}
 }
@@ -1917,6 +1932,28 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkInbox
 setInterval(()=>{if(!document.hidden)checkInbox()},60000);
 const fmtWhen=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 // ---------- first-run tips ----------
+// first launch of the Android app: offer to bring over a browser mailbox
+function appWelcome(then){
+ const A2=window.PostcardsAndroid;
+ if(!A2||!A2.openSignIn||gFlag.get()||ldJ('postcards.appwelcome',0))return then();
+ svJ('postcards.appwelcome',1);
+ const ov=document.createElement('div');ov.className='onb';document.body.appendChild(ov);
+ ov.innerHTML=`<div class="onbc"><img src="stickers/mailbox.webp" alt=""><h3>Used Postcards in your browser?</h3><p class="why">Sign in with the Google account you backed up with, and your cards and friends come over.</p><div class="sb"><button id="awNew">I\u2019m new here</button><button class="pri" id="awIn">Sign in with Google</button></div></div>`;
+ ov.querySelector('#awNew').onclick=()=>{ov.remove();then()};
+ ov.querySelector('#awIn').onclick=()=>{ov.remove();try{localStorage.setItem('postcards.onb','1')}catch(e){}appSignIn()};
+}
+// in a phone browser after they've opened or downloaded the app: nudge them over so they don't use both
+function movedBanner(){
+ if(webPhone()!=='and'||!ldJ('postcards.toapp',0)||ldJ('postcards.toapp.x',0)||$('#movedBan'))return;
+ const host=$('#vWrite');if(!host)return;
+ host.insertAdjacentHTML('afterbegin',`<div class="movedban" id="movedBan"><div class="gt"><b>Using the app now?</b><small>Open Postcards there so you don\u2019t miss cards.</small></div><a class="openapp" href="${appOpenUrl('')}">Open the app</a><button class="gx" id="mbX" aria-label="Stay in the browser">\u00d7</button></div>`);
+ $('#mbX').onclick=()=>{svJ('postcards.toapp.x',1);$('#movedBan').remove()};
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest&&e.target.closest('[data-bkfirst],.gabtn,.openapp');if(!t)return;
+ if(t.hasAttribute('data-bkfirst')){e.preventDefault();googleSignIn();return}
+ svJ('postcards.toapp',1);
+},true);
 const ONB=[
  ['Make it yours','Drag anything around the card. Pinch with two fingers to resize and twist to rotate. Double-tap to lock it in place.','stickers/sparkle.webp'],
  ['Photos, voice & words','Long-press a polaroid to reframe it or add a filter. Tap Voice to record a message. Write on sticky notes or straight on the card.','stickers/camera.webp'],
@@ -2042,7 +2079,8 @@ render();route();
 const ready=Promise.all([idb.get(K.draft),idb.get(K.box),idb.get(K.drafts)]).then(([d,bx,ds])=>{
  if(Array.isArray(ds)){drafts=ds;renderDraftBtn()}
  setTimeout(()=>{if(gFlag.get())syncBox()},800);
- if(!/^#open-/.test(location.hash)&&!ldJ('postcards.pendingInvite',null))setTimeout(()=>onboarding(false),700);
+ if(!/^#open-/.test(location.hash)&&!ldJ('postcards.pendingInvite',null))setTimeout(()=>appWelcome(()=>onboarding(false)),700);
+ setTimeout(movedBanner,900);
  fixNames(d);
  if(d&&!hist.length&&card.sample){card=d;render()}
  if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.filter(b=>!b.archived).length;if(location.hash==='#mailbox')renderBox()}
