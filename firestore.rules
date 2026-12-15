@@ -33,6 +33,21 @@ service cloud.firestore {
         && request.resource.data.r[request.auth.uid].size() <= 8;
       allow delete: if false;
     }
+    // Invite answers: everyone who got the card answers in their own slot (r.<their uid>): 'yes', 'no' or ''.
+    match /rsvps/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && exists(/databases/$(database)/documents/postcards/$(id))
+        && request.resource.data.keys().hasOnly(['r'])
+        && request.resource.data.r.keys().hasOnly([request.auth.uid])
+        && request.resource.data.r[request.auth.uid] in ['yes', 'no', ''];
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['r'])
+        && request.resource.data.r.diff(resource.data.r).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.r[request.auth.uid] in ['yes', 'no', ''];
+      allow delete: if false;
+    }
     match /opened/{id} {
       allow get: if true;
       allow list: if false;

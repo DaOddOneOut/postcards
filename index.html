@@ -98,6 +98,20 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .voice.playing .reel{animation:spin 1s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes spin{to{transform:rotate(360deg)}}
 .reader .voice{cursor:pointer}
+.invchip{display:flex;align-items:center;gap:8px;background:#fffdf7;color:#1f1d1a;border-radius:14px;padding:6px 6px 6px 12px;margin:0 0 12px;box-shadow:0 4px 0 rgba(10,20,80,.25)}
+.invchip .ivt{flex:1;min-width:0;font-size:14px;line-height:1.3}.invchip .ivt b{font:700 18px Gaegu,cursive}
+.invchip button{flex:none;min-height:40px;border-radius:10px;border:2px solid #1f1d1a;background:#fff;font-weight:800;padding:0 12px}
+.invchip .ix{border:0;background:none;font-size:22px;width:40px;padding:0}
+.invadd{display:block;margin:0 0 12px auto;background:#ffd447;color:#1f1d1a;border:0;border-radius:999px;padding:0 16px;min-height:40px;font-weight:800}
+.ticket{position:relative;margin:14px auto 0;max-width:520px;background:#fffdf7;color:#1f1d1a;border-radius:16px;padding:12px 14px;box-shadow:0 5px 0 rgba(10,20,80,.25);border-left:8px dashed #e0475f}
+.ticket .tw{font:700 22px/1.15 Gaegu,cursive}.ticket .tm{font-size:15px;margin-top:2px}.ticket .tm span{display:inline-block;margin-right:10px}
+.ticket .tb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ticket .tb button,.ticket .tb a{flex:1 1 0;min-height:44px;border-radius:12px;border:2px solid #1f1d1a;background:#fff;color:#1f1d1a;font-weight:800;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 10px;white-space:nowrap}
+.ticket .tb button.on.yes{background:#2f9e5b;border-color:#2f9e5b;color:#fff}.ticket .tb button.on.no{background:#6b6b6b;border-color:#6b6b6b;color:#fff}
+.ticket .tans{margin-top:8px;font-size:15px}.ticket .past{margin-top:6px;font-size:13px;opacity:.7}
+.reader:has(.ticket) #rb{width:min(100%,calc((100svh - 470px)*.8))}
+.reader:has(.ticket):has(#rx) #rb{width:min(100%,calc((100svh - 540px)*.8))}
+.tag .tic{margin-left:2px}
 .tplrow{display:flex;justify-content:flex-end;gap:8px;margin:0 0 12px;flex-wrap:wrap}.tplrow .tplbtn{margin:0}
 .tplbtn i{font-style:normal;background:#fff;color:#1f2f8a;border-radius:999px;padding:0 7px;margin-left:4px;font:800 13px Nunito,sans-serif}
 .dlist .dcell{position:relative}.dlist .dopen{width:100%}.dlist span small{display:block;font:12px Nunito,sans-serif;opacity:.65}
@@ -200,6 +214,7 @@ body:has(#sheet:not([hidden])) .toast.act{bottom:calc(92px + env(safe-area-inset
   </div>
   <p class="sample" id="sampleNote" hidden><span>This is a sample card to play with.</span><button id="startFresh">Start a blank one</button></p>
   <div class="tplrow"><button class="tplbtn" id="draftBtn">Drafts</button><button class="tplbtn" id="tplBtn">Start from a template</button></div>
+  <div id="invChip"></div>
   <div class="stage"><div class="board" id="board" aria-label="Postcard canvas"></div></div>
   <p class="tip" id="tip">Tap anything to edit it · pinch to resize · double-tap to lock</p>
   <div class="ctx" id="selbar" hidden></div>
@@ -302,6 +317,7 @@ body:has(#sheet:not([hidden])) .toast.act{bottom:calc(92px + env(safe-area-inset
       <button class="seal" id="sealBtn">Seal it ♥</button>
       <div class="more" id="moreMenu" hidden>
         <button id="saveImg"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save as image</button>
+        <button id="invMenu"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Make it an invite</button>
         <button id="lockAllBtn"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Lock all</span></button>
         <button id="tipsBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/></svg>Show tips</button>
         <button id="clear" class="danger"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Clear card</button>
@@ -715,6 +731,52 @@ function stashCurrent(){
 }
 // replace the card being edited with `next`, keeping the old one as a draft (no undo across cards)
 function switchTo(next){const kept=stashCurrent();next.did=next.did||uid();card=next;hist=[];redo=[];sel=null;render();saveDraft();return kept}
+// ---------- invites (what / when / where, with I'm in / Can't make it) ----------
+const invWhen=iso=>{const d=new Date(iso);if(isNaN(d))return '';return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' \u00b7 '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+const invShort=iso=>{const d=new Date(iso);if(isNaN(d))return '';return d.toLocaleDateString(undefined,{weekday:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:d.getMinutes()?'2-digit':undefined})};
+function gcalUrl(inv,from){const d=new Date(inv.when);if(isNaN(d))return '';const f=x=>x.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const e=new Date(d.getTime()+36e5);
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(inv.what||'Plans')+'&dates='+f(d)+'/'+f(e)+(inv.where?'&location='+encodeURIComponent(inv.where):'')+'&details='+encodeURIComponent('Invite from '+(from||'a friend')+' on Postcards')}
+function renderInvChip(){
+ const el=$('#invChip');if(!el)return;const v=card.invite;
+ if(v&&v.when)el.innerHTML=`<div class="invchip"><span aria-hidden="true" style="font-size:22px">📅</span><div class="ivt"><b>${esc(v.what||'Plans')}</b><br>${esc(invWhen(v.when))}${v.where?' \u00b7 '+esc(v.where):''}</div><button id="invEd">Edit</button><button class="ix" id="invX" aria-label="Remove invite">\u00d7</button></div>`;
+ else if(/^gy-/.test(card.bg||'')||(card.items||[]).some(i=>i.type==='sticker'&&/^gy-/.test(i.kind||'')))el.innerHTML='<button class="invadd" id="invAdd">📅 Add when & where</button>';
+ else el.innerHTML='';
+ if($('#invEd'))$('#invEd').onclick=()=>inviteEdit();if($('#invAdd'))$('#invAdd').onclick=()=>inviteEdit();
+ if($('#invX'))$('#invX').onclick=()=>{change(()=>{delete card.invite});toast('Invite removed. It\u2019s a regular card again.')};
+}
+function inviteEdit(){
+ const v=card.invite||{},pad=n=>String(n).padStart(2,'0');
+ let d=v.when?new Date(v.when):null;if(!d||isNaN(d)){d=new Date();d.setDate(d.getDate()+1);d.setHours(9,0,0,0)}
+ const loc=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+ const guess=v.what||(/^gy-/.test(card.bg||'')?'Gym':'');
+ sheetIn.innerHTML=`<h3>Make it an invite</h3><p class="hint2" style="text-align:left;font-size:15px">They\u2019ll get <b>I\u2019m in</b> and <b>Can\u2019t make it</b> buttons, and you\u2019ll see their answer.</p>
+ <label class="hint2" for="ivW" style="display:block;text-align:left;margin:6px 0 4px">What</label><input class="linkbox" id="ivW" maxlength="40" placeholder="Gym, dinner, movie night\u2026" value="${esc(guess)}" autocomplete="off">
+ <label class="hint2" for="ivT" style="display:block;text-align:left;margin:10px 0 4px">When</label><input class="linkbox" id="ivT" type="datetime-local" value="${loc}">
+ <label class="hint2" for="ivP" style="display:block;text-align:left;margin:10px 0 4px">Where <span style="opacity:.6">(optional)</span></label><input class="linkbox" id="ivP" maxlength="60" placeholder="Planet Fitness, my place\u2026" value="${esc(v.where||'')}" autocomplete="off">
+ <button class="wide" id="ivSave" style="margin-top:12px">Save invite</button>${v.when?'<button class="wide ghost" id="ivDel" style="color:#c4314b">Remove invite</button>':''}<button class="wide ghost" id="cx">Cancel</button>`;
+ sheet.hidden=false;$('#cx').onclick=closeSheet;
+ $('#ivSave').onclick=()=>{const what=$('#ivW').value.trim().slice(0,40),t=$('#ivT').value,where=$('#ivP').value.trim().slice(0,60);
+  if(!what){$('#ivW').focus();toast('Say what it\u2019s for, like Gym.');return}
+  const when=t?new Date(t):null;if(!when||isNaN(when)){toast('Pick a day and time.');return}
+  if(when.getTime()<Date.now()-60000){toast('Pick a time that hasn\u2019t passed yet.');return}
+  closeSheet();change(()=>{card.invite={what,when:when.toISOString(),...(where?{where}:{})}});toast('Invite added. Seal it and send it like any card.')};
+ if($('#ivDel'))$('#ivDel').onclick=()=>{closeSheet();change(()=>{delete card.invite})};
+ setTimeout(()=>{if(!guess)$('#ivW')?.focus()},200);
+}
+function ticketHTML(p){
+ const v=p.card&&p.card.invite;if(!v||!v.when)return '';
+ const past=new Date(v.when).getTime()<Date.now()-12*36e5,cal=gcalUrl(v,p.received?p.from:p.from);
+ let mid='';
+ if(p.received&&p.cloudId&&!past)mid=`<div class="tb" id="rsvp"><button class="yes${p.rsvp==='yes'?' on':''}" data-v="yes" aria-pressed="${p.rsvp==='yes'}">I\u2019m in 💪</button><button class="no${p.rsvp==='no'?' on':''}" data-v="no" aria-pressed="${p.rsvp==='no'}">Can\u2019t make it</button></div>`;
+ else if(!p.received)mid=`<div class="tans">${(p.rsvps||[]).length?p.rsvps.map(x=>`${esc(x.n)} ${x.v==='yes'?'is in 💪':'can\u2019t make it'}`).join(' \u00b7 '):p.sentId?'No answers yet.':'Send it to get answers.'}</div>`;
+ return `<div class="ticket"><div class="tw">📅 ${esc(v.what||'Plans')}</div><div class="tm"><span>${esc(invWhen(v.when))}</span>${v.where?`<span>📍 ${esc(v.where)}</span>`:''}</div>${mid}${past?'<div class="past">This already happened.</div>':cal?`<div class="tb"><a href="${esc(cal)}" target="_blank" rel="noopener">Add to calendar</a></div>`:''}</div>`;
+}
+async function sendRsvp(p,v){
+ const was=p.rsvp||'';p.rsvp=was===v?'':v;p.u=Date.now();persist(K.box,box);syncSoon();
+ try{const C=await cloud();await C.F.setDoc(C.F.doc(C.db,'rsvps',p.cloudId),{r:{[C.uid]:p.rsvp}},{merge:true});
+  if(p.rsvp)toast(p.rsvp==='yes'?`Told ${p.from||'them'} you\u2019re in 💪`:`Told ${p.from||'them'} you can\u2019t make it.`)}catch(x){console.warn(x);p.rsvp=was;persist(K.box,box);toast('Couldn\u2019t send that right now. Check your connection.')}
+ return p.rsvp;
+}
 function renderDraftBtn(){const b=$('#draftBtn');if(b)b.innerHTML=`Drafts${drafts.length?` <i>${drafts.length}</i>`:''}`}
 const draftName=c=>{if(c.to)return 'to '+c.to;for(const it of c.items||[]){const t=String(it.type==='note'?it.text||'':it.type==='photo'?it.cap||'':'').replace(/\s+/g,' ').trim();if(t)return t.length>26?t.slice(0,25)+'\u2026':t}return 'Untitled card'};
 let dSel=null;
@@ -827,7 +889,7 @@ function render(){
  board.classList.toggle('grab',!!(sel&&!find(sel)?.locked));board.classList.toggle('drawing',drawing);
  $('#addDraw').classList.toggle('on',drawing);
  document.querySelector('.tray').classList.toggle('locked',drawing);
- $('#tplBtn').disabled=drawing;{const db=$('#draftBtn');if(db)db.disabled=drawing}
+ $('#tplBtn').disabled=drawing;renderInvChip();{const db=$('#draftBtn');if(db)db.disabled=drawing}
  $('#addDraw').lastChild.textContent=drawing?'Done':'Draw';
  for(const k of['to','from']){const i=$('#'+k);if(document.activeElement!==i)i.value=card[k]||''}
  $('#sampleNote').hidden=!card.sample;
@@ -1046,6 +1108,7 @@ function photoSheet(it){
 }
 $('#addVoice').onclick=()=>{if(card.items.filter(x=>x.type==='voice').length>=6){toast('That\u2019s 6 voice notes \u2014 the most one card can carry.');return}voiceSheet(null)};
 $('#tplBtn').onclick=()=>templateSheet();
+$('#invMenu').onclick=()=>{closeMore();inviteEdit()};
 $('#draftBtn').onclick=()=>draftsSheet();renderDraftBtn();
 $('#addPhoto').onclick=()=>{replaceId=null;$('#file').click()};
 $('#file').onchange=async e=>{
@@ -1197,7 +1260,7 @@ function renderBox(){
   const st=sp?`<img src="art/stamp-${p.card.stamp}.webp" alt="">`:ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
   const ea=ENVART[setFor(p.card)];
   const art=ea?`<img class="eb" src="art/envelope-${ea}.webp" alt="">${NOSEAL.includes(ea)?`<img class="ts es" src="${sealSrc(p.card.seal)}" alt="">`:''}`:`<div class="ly">${envSVG(p.card)}</div><div class="ly tf">${flapH(p.card)}</div><img class="ts" src="${sealSrc(p.card.seal)}" alt="">`;
-  return `<div class="envcell"><button class="envbtn${picked.has(p.id)?' picked':''}" data-i="${i}"${selMode?` aria-pressed="${picked.has(p.id)}"`:''}><span class="tick" aria-hidden="true">\u2713</span><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}${p.card.envNote?`<em>${esc(p.card.envNote)}</em>`:''}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${p.received?'<b class="tag in">received</b>':p.openedAt?`<b class="tag ok">opened ${esc(fmtWhen(p.openedAt))}${p.reaction?`<span class="rxe">${esc(p.reaction)}</span>`:''}</b>`:p.sentId?'<b class="tag">sent</b>':'<b class="tag draft">not sent</b>'}${p.received?`from ${esc(p.from||'someone')}`:`to ${esc(p.to||'someone special')}`} · ${fmt(p.created)}</small></button>${!p.received&&!p.sentId?`<button class="sendnow" data-send="${i}">Send \u2709\ufe0f</button>`:''}</div>`;
+  return `<div class="envcell"><button class="envbtn${picked.has(p.id)?' picked':''}" data-i="${i}"${selMode?` aria-pressed="${picked.has(p.id)}"`:''}><span class="tick" aria-hidden="true">\u2713</span><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}${p.card.envNote?`<em>${esc(p.card.envNote)}</em>`:''}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${p.received?'<b class="tag in">received</b>':p.openedAt?`<b class="tag ok">opened ${esc(fmtWhen(p.openedAt))}${p.reaction?`<span class="rxe">${esc(p.reaction)}</span>`:''}</b>`:p.sentId?'<b class="tag">sent</b>':'<b class="tag draft">not sent</b>'}${p.card&&p.card.invite&&p.card.invite.when?`<b class="tag in">📅 ${esc(invShort(p.card.invite.when))}${!p.received&&(p.rsvps||[]).length?' \u00b7 '+p.rsvps.filter(x=>x.v==='yes').length+' in':''}</b>`:''}${p.received?`from ${esc(p.from||'someone')}`:`to ${esc(p.to||'someone special')}`} · ${fmt(p.created)}</small></button>${!p.received&&!p.sentId?`<button class="sendnow" data-send="${i}">Send \u2709\ufe0f</button>`:''}</div>`;
  }).join('')+'</div>';
  updSelBar();
 }
@@ -1252,8 +1315,9 @@ function openCard(i){
  ov.innerHTML=`<div class="reader">${headH(p.to||'someone special',p.from||(p.received?'someone':'you'),fmt(p.created))}
  <div class="env opening" id="oe" role="button" aria-label="Open postcard"><div>${envSVG(pc)}</div><div class="flap">${flapH(pc)}</div><div class="mini" style="background-color:${PAPER[p.card.paper]||PAPER.white};${p.card.bg?`background-image:url(${bgSrc(p.card.bg)})`:''}"><b style="${ph?`background:#ddd url('${esc(ph.src)}') center/cover`:''}"></b><i style="${nt?`background:${esc(nt.color)}`:''}"></i></div><div class="front">${pocketH(pc)}</div><div class="wax">${waxImg(p.card.seal)}</div></div>
  <p class="tapskip" id="skip">Tap to skip</p>
- <div id="rbody" hidden>${!p.received&&(p.reactions||[]).length?`<p class="rxline">${p.reactions.map(x=>`${esc(x.n)} <b>${esc(x.e)}</b>`).join(' \u00b7 ')}</p>`:''}<div class="board" id="rb"></div>${p.received&&p.cloudId?`<div class="reacts" id="rx"><p>Send ${esc(p.from||'them')} a reaction</p>${REACTS.map(e=>`<button data-e="${e}" class="${p.react===e?'on':''}" aria-label="React ${e}" aria-pressed="${p.react===e}">${e}</button>`).join('')}</div>`:''}<div class="rbtns">${p.received?'<button class="pri" id="rBack">Write back</button>':`<button class="pri" id="rSend">${p.sentId?'Send link':'Send to a friend'}</button>`}<button id="rClose">Back to mailbox</button></div><div class="rbtns r2">${!p.received&&!p.sentId?'<button id="rUnseal">Unseal</button>':'<button id="rCopy">Edit a copy</button>'}<button id="rSave">Save image</button><button class="del" id="rDel">${IC.trash}<span>Delete</span></button></div></div></div>`;
+ <div id="rbody" hidden>${!p.received&&(p.reactions||[]).length?`<p class="rxline">${p.reactions.map(x=>`${esc(x.n)} <b>${esc(x.e)}</b>`).join(' \u00b7 ')}</p>`:''}<div class="board" id="rb"></div>${ticketHTML(p)}${p.received&&p.cloudId?`<div class="reacts" id="rx"><p>Send ${esc(p.from||'them')} a reaction</p>${REACTS.map(e=>`<button data-e="${e}" class="${p.react===e?'on':''}" aria-label="React ${e}" aria-pressed="${p.react===e}">${e}</button>`).join('')}</div>`:''}<div class="rbtns">${p.received?'<button class="pri" id="rBack">Write back</button>':`<button class="pri" id="rSend">${p.sentId?'Send link':'Send to a friend'}</button>`}<button id="rClose">Back to mailbox</button></div><div class="rbtns r2">${!p.received&&!p.sentId?'<button id="rUnseal">Unseal</button>':'<button id="rCopy">Edit a copy</button>'}<button id="rSave">Save image</button><button class="del" id="rDel">${IC.trash}<span>Delete</span></button></div></div></div>`;
  paintBoard($('#rb'),p.card,false);
+ if($('#rsvp'))$('#rsvp').onclick=async e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=await sendRsvp(p,b.dataset.v);$('#rsvp').querySelectorAll('[data-v]').forEach(x=>{x.classList.toggle('on',x.dataset.v===v);x.setAttribute('aria-pressed',x.dataset.v===v)})};
  if($('#rx'))$('#rx').onclick=async e=>{const b=e.target.closest('[data-e]');if(!b)return;const v=await sendReact(p,b.dataset.e);$('#rx').querySelectorAll('[data-e]').forEach(x=>{x.classList.toggle('on',x.dataset.e===v);x.setAttribute('aria-pressed',x.dataset.e===v)})};
  $('#rb').onclick=e=>{const el=e.target.closest('.voice');if(!el)return;const it=p.card.items.find(x=>x.id===el.dataset.id);if(it)playVoice(it,el)};
  ov.hidden=false;
@@ -1711,7 +1775,13 @@ async function checkReceipts(){
   for(const p of rx){try{const d=await F.getDoc(F.doc(db,'reactions',p.sentId)),m=d.exists()&&d.data().r||{};
    const list=Object.entries(m).filter(([u,e])=>typeof e==='string'&&e).map(([u,e])=>{const c=contacts.find(x=>x.uid===u);return {n:c?cName(c):(p.deliveredGroup?'Someone':(p.to||'They')),e:e.slice(0,8)}});
    const key=JSON.stringify(list);if(key!==JSON.stringify(p.reactions||[])){const old=(p.reactions||[]).length;p.reactions=list;p.reaction=list.map(x=>x.e).join('');p.u=Date.now();ch=true;if(list.length>old)news.push([p,list[list.length-1]])}}catch(e){}}
-  if(news.length){const [np,x]=news[0];toast(`${x.n} reacted ${x.e} to your card`,true)}
+  const rs=[];
+  for(const p of rx){const v=p.card&&p.card.invite;if(!v||!v.when||new Date(v.when).getTime()<Date.now()-2*864e5)continue;
+   try{const d=await F.getDoc(F.doc(db,'rsvps',p.sentId)),m=d.exists()&&d.data().r||{};
+    const list=Object.entries(m).filter(([u,x])=>x==='yes'||x==='no').map(([u,x])=>{const c=contacts.find(y=>y.uid===u);return {n:c?cName(c):(p.deliveredGroup?'Someone':(p.to||'They')),v:x}});
+    const key=JSON.stringify(list);if(key!==JSON.stringify(p.rsvps||[])){const old=JSON.stringify(p.rsvps||[]);p.rsvps=list;p.u=Date.now();ch=true;const nw=list.find(x=>!old.includes(JSON.stringify(x)));if(nw)rs.push(nw)}}catch(e){}}
+  if(rs.length)toast(`${rs[0].n} ${rs[0].v==='yes'?'is in 💪':'can\u2019t make it'}`,true);
+  else if(news.length){const [np,x]=news[0];toast(`${x.n} reacted ${x.e} to your card`,true)}
   if(ch){await persist(K.box,box);renderBox();syncSoon()}
  }catch(e){}
 }
