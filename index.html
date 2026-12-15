@@ -565,7 +565,7 @@ body.quick>*:not(.qwrap):not(#toast){display:none!important}
 const $=s=>document.querySelector(s);
 const NOTE=['#fde58a','#f7c6d0','#bfe0f5','#c9ebc8','#ddd0f4'];
 const PAPER={white:'#fffdf7',butter:'#fdf3d0',blush:'#fbe4e6',sky:'#e4f0fa',mint:'#e7f3e3',lilac:'#ece4f7',kraft:'#dcc296'};
-const BGS={ruled:'Ruled',kraft:'Kraft',pinkdots:'Pink dots',airmail:'Airmail',watercolor:'Watercolor',mintgrid:'Mint grid',valentine:'Valentine','xmas-lights':'Fairy lights','xmas-holly':'Holly','xmas-snow':'Snowy pine','xmas-candycane':'Candy cane','bd-bunting':'Bunting','bd-confetti':'Confetti','bd-balloons':'Balloons','bd-sprinkles':'Sprinkles','ty-wildflower':'Wildflowers','ty-sage':'Sage leaves','ty-rose':'Rose lace','ty-daisy':'Daisies','gw-knit':'Cozy knit','gw-clouds':'Clouds','gw-hearts':'Hearts','gw-sunrise':'Sunrise','tr-map':'Old map','tr-waves':'Waves','tr-stamps':'Passport','tr-sunset':'Sunset','gy-mint':'Gym mint','cz-cream':'Cozy cream'};
+const BGS={ruled:'Ruled',kraft:'Kraft',pinkdots:'Pink dots',airmail:'Airmail',watercolor:'Watercolor',mintgrid:'Mint grid',valentine:'Valentine','xmas-lights':'Fairy lights','xmas-holly':'Holly','xmas-snow':'Snowy pine','xmas-candycane':'Candy cane','bd-bunting':'Bunting','bd-confetti':'Confetti','bd-balloons':'Balloons','bd-sprinkles':'Sprinkles','ty-wildflower':'Wildflowers','ty-sage':'Sage leaves','ty-rose':'Rose lace','ty-daisy':'Daisies','gw-knit':'Cozy knit','gw-clouds':'Clouds','gw-hearts':'Hearts','gw-sunrise':'Sunrise','tr-map':'Old map','tr-waves':'Waves','tr-stamps':'Passport','tr-sunset':'Sunset','gy-mint':'Gym mint','gy-grid':'Workout log','gy-peach':'Peach','gy-sky':'Sunny sky','cz-cream':'Cozy cream','cz-sage':'Acorn leaves'};
 const SETS={
  everyday:{name:'Everyday',bg:['ruled','kraft','pinkdots','airmail','watercolor','mintgrid'],seals:['heart','red','gold','navy','green','purple','pink'],stamps:['auto','island','city','mountain','coffee','rainbow','guyana'],stk:null},
  love:{name:'Love',bg:['valentine','pinkdots','watercolor','ruled'],seals:['heart','red','pink','purple'],stamps:['auto','valentine','rainbow','island'],stk:['heart','envelope','hibiscus','sparkle','journal','star','camera','mailbox','postmark','plane','coffee','sun']},
@@ -573,8 +573,8 @@ const SETS={
  thanks:{name:'Thank you',bg:['ty-wildflower','ty-sage','ty-rose','ty-daisy','watercolor'],seals:['green','pink','purple','gold'],stamps:['auto','bouquet','coffee','rainbow'],stk:'TY'},
  getwell:{name:'Get well',bg:['gw-knit','gw-clouds','gw-hearts','gw-sunrise'],seals:['bandage','heart','pink','gold'],stamps:['auto','soup','bouquet','rainbow'],stk:'GW'},
  travel:{name:'Travel',bg:['tr-map','tr-waves','tr-stamps','tr-sunset','airmail','kraft'],seals:['compass','navy','gold','green'],stamps:['auto','beach','island','city','mountain','guyana'],stk:'TR'},
- gym:{name:'Gym',bg:['gy-mint','mintgrid','ruled','kraft'],seals:['dumbbell','red','navy','gold'],stamps:['auto','weights','mountain','city'],stk:'GY'},
- cozy:{name:'Cozy',bg:['cz-cream','kraft','watercolor','ty-sage','pinkdots'],seals:['acorn','bloom','green','gold'],stamps:['auto','cottage','coffee','cabin'],stk:'CZ'},
+ gym:{name:'Gym',bg:['gy-mint','gy-grid','gy-peach','gy-sky','kraft'],seals:['dumbbell','bolt','red','navy'],stamps:['auto','weights','sneakers','mountain'],stk:'GY'},
+ cozy:{name:'Cozy',bg:['cz-cream','cz-sage','kraft','watercolor','pinkdots'],seals:['acorn','bloom','green','gold'],stamps:['auto','cottage','mushroom','coffee','cabin'],stk:'CZ'},
  christmas:{name:'Christmas',bg:['xmas-lights','xmas-holly','xmas-snow','xmas-candycane','kraft'],seals:['tree','snowflake','holly','red','gold','green'],stamps:['auto','sleigh','cabin','mountain'],stk:'xmas'}};
 let curSet=(()=>{try{return localStorage.getItem('postcards.set')||''}catch(e){return ''}})();
 const PFX={bd:'birthday',ty:'thanks',gw:'getwell',tr:'travel',xmas:'christmas',gy:'gym',cz:'cozy'};
@@ -587,8 +587,8 @@ const setChips=(id,act)=>`<div class="setchips" id="${id}">${Object.entries(SETS
 const ENVCOL={cream:'',blush:'#f4b6c2',sky:'#b9d3f2',mint:'#bfe3c6',lilac:'#d4c4f0',kraft:'#d3ab78',sun:'#f8d77a'};
 const tint=(c,src)=>{const tc=ENVCOL[c&&c.envColor];return tc?`<i class="tint" style="--tc:${tc};-webkit-mask-image:url(${src});mask-image:url(${src})"></i>`:''};
 const envTxt=c=>`<div class="envtxt">${c&&c.to?`<b>to: ${esc(c.to)}</b>`:''}${c&&c.envNote?`<span>${esc(c.envNote)}</span>`:''}</div>`;
-const SEALS=['heart','red','gold','navy','green','purple','pink','snowflake','tree','holly','cake','bloom','bandage','compass','dumbbell','acorn'];
-const STAMPS=['auto','island','city','mountain','coffee','rainbow','guyana','valentine','cabin','sleigh','balloons','bouquet','soup','beach','weights','cottage'];
+const SEALS=['heart','red','gold','navy','green','purple','pink','snowflake','tree','holly','cake','bloom','bandage','compass','dumbbell','acorn','bolt'];
+const STAMPS=['auto','island','city','mountain','coffee','rainbow','guyana','valentine','cabin','sleigh','balloons','bouquet','soup','beach','weights','cottage','sneakers','mushroom'];
 const nmCls=t=>{const n=[...String(t)].length;return n>22?' s':n>15?' m':''};
 const headH=(to,from,date)=>`<div class="rhead"><div class="who"><span class="lb">To</span><b class="nm${nmCls(to)}">${esc(to)}</b></div><div class="who"><span class="lb">From</span><b class="nm${nmCls(from)}">${esc(from)}</b></div>${date?`<small>${esc(date)}</small>`:''}</div>`;
 const APK_URL='https://github.com/DaOddOneOut/postcards/releases/download/android/Postcards.apk';
