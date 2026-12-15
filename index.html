@@ -490,6 +490,9 @@ body.selecting #vBox{padding-bottom:130px}
 .getapp{display:flex;align-items:center;gap:10px;margin:0 0 12px;background:#fffdf7;color:#1f1d1a;border-radius:14px;padding:8px 6px 8px 12px;box-shadow:0 4px 0 rgba(10,20,80,.25)}
 .getapp .gi{font-size:22px;flex:none}.getapp .gt{flex:1;min-width:0}
 .getapp b{display:block;font:700 19px/1.15 Gaegu,cursive}.getapp small{display:block;font-size:13px;line-height:1.3;opacity:.8}.getapp small b{display:inline;font:inherit;font-weight:800}
+.openapp{display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:8px;border-radius:12px;border:2px solid #1f1d1a;background:#fff;color:#1f1d1a;font-weight:800;text-decoration:none}
+.hint2 .openapp{display:inline-flex;min-height:40px;padding:0 12px;margin:6px 0 0}
+.getapp .openapp.sm{display:inline-flex;min-height:36px;margin-top:4px;padding:0 10px;font-size:13px;border-width:1.5px}
 .gabtn{flex:none;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:12px;background:#e0475f;color:#fff;font-weight:800;text-decoration:none}
 .getapp .gx{flex:none;width:40px;height:40px;border:0;background:none;font-size:22px;color:#1f1d1a;border-radius:10px}
 .getapp.big{display:block;padding:14px 16px;margin:14px 0 4px;box-shadow:none;border:2px solid #1f1d1a}
@@ -594,14 +597,16 @@ function appBanner(p){
  const k=webPhone();if(!p||!p.received||!k)return;
  try{if(localStorage.getItem('postcards.appbanner.x'))return}catch(e){return}
  const body=$('#rbody');if(!body||$('#getApp'))return;
- body.insertAdjacentHTML('afterbegin',`<div class="getapp" id="getApp"><span class="gi" aria-hidden="true">\ud83d\udcf2</span><div class="gt"><b>${k==='and'?'Get the app':'Keep Postcards on your Home Screen'}</b><small class="${k}">${k==='and'?'Write back and get new cards right in your mailbox.':IOS_STEPS}</small></div>${k==='and'?`<a class="gabtn" href="${APK_URL}">Download</a>`:''}<button class="gx" id="gaX" aria-label="Hide">\u00d7</button></div>`);
+ body.insertAdjacentHTML('afterbegin',`<div class="getapp" id="getApp"><span class="gi" aria-hidden="true">\ud83d\udcf2</span><div class="gt"><b>${k==='and'?'Get the app':'Keep Postcards on your Home Screen'}</b><small class="${k}">${k==='and'?'Write back and get new cards right in your mailbox.':IOS_STEPS}</small>${k==='and'&&p.cloudId?`<a class="openapp sm" href="${appOpenUrl('open='+p.cloudId)}">Have it? Open in the app</a>`:''}</div>${k==='and'?`<a class="gabtn" href="${APK_URL}">Download</a>`:''}<button class="gx" id="gaX" aria-label="Hide">\u00d7</button></div>`);
  body.closest('.reader')?.classList.add('promo');
  $('#gaX').onclick=()=>{try{localStorage.setItem('postcards.appbanner.x','1')}catch(e){}$('#getApp').remove();body.closest('.reader')?.classList.remove('promo')};
 }
+const appOpenUrl=q=>'intent://daoddoneout.github.io/postcards/?'+q+'#Intent;scheme=https;package=com.daoddoneout.postcards;end';
+const openInAppHTML=(q,label)=>webPhone()==='and'?`<a class="openapp" href="${appOpenUrl(q)}">${label||'Open in the app'}</a>`:'';
 // fuller version for the invite screen
-function appPromoHTML(){
+function appPromoHTML(q){
  const k=webPhone();if(!k)return '';
- return k==='and'?`<div class="getapp big"><b>Get the Postcards app</b><small>Cards from friends show up in your mailbox, and you can write back any time.</small><a class="gabtn" href="${APK_URL}">Download the Android app</a><small>Your phone will ask you to allow installing from this source. That\u2019s expected for apps shared by friends.</small></div>`
+ return k==='and'?`<div class="getapp big"><b>Get the Postcards app</b><small>Cards from friends show up in your mailbox, and you can write back any time.</small><a class="gabtn" href="${APK_URL}">Download the Android app</a><small>Your phone will ask you to allow installing from this source. That\u2019s expected for apps shared by friends.</small>${q?`<small style="margin-top:10px"><b>Installed it?</b> Tap below so the app gets this too.</small>${openInAppHTML(q)}`:''}</div>`
   :`<div class="getapp big"><b>Keep Postcards on your Home Screen</b><small>So your mailbox is one tap away.</small><ol><li>Tap the Share button (the square with an arrow \u2191) at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>.</li></ol></div>`;
 }
 const isEmptyPh=it=>it.type==='photo'&&(!it.src||it.src===PH||/hold(%20|\s)to(%20|\s)add(%20|\s)photo/i.test(String(it.src).slice(0,4000)));
@@ -1355,9 +1360,11 @@ window.handleBack=handleBack;
 function route(){
  if(!sheet.hidden&&!/^#(templates|quick)/.test(location.hash))closeSheet();
  {const ov=$('#readOv');if(ov&&!ov.hidden&&!/^#card-/.test(location.hash)){ov.hidden=true;ov.innerHTML=''}}
+ {const qo=new URLSearchParams(location.search).get('open');if(qo&&/^[a-z0-9]{10,40}$/.test(qo)){history.replaceState(null,'',location.pathname+'#open-'+qo)}}
  const m=location.hash.match(/^#open-([a-z0-9]{10,40})$/);
  if(m){receive(m[1]);return}
- const am=location.hash.match(/^#add-([a-z0-9]{12,40})$/);if(am){history.replaceState(null,'','#mailbox');setTimeout(()=>acceptInvite(am[1]),0)}
+ {const qa=new URLSearchParams(location.search).get('add'),am=location.hash.match(/^#add-([a-z0-9]{12,40})$/),t=am?am[1]:(qa&&/^[a-z0-9]{12,40}$/.test(qa)?qa:'');
+  if(t||qa){history.replaceState(null,'',location.pathname+'#mailbox');if(t){svJ('postcards.pendingInvite',{t,at:Date.now()});setTimeout(()=>acceptInvite(t),0)}}}
  const qm=location.hash.match(/^#quick(?:\/(.*))?$/);if(qm){const to=qm[1]?decodeURIComponent(qm[1]).slice(0,40):'';history.replaceState(null,'','#write');setTimeout(()=>quickWrite(to),0);return}
  if(location.hash==='#templates'){history.replaceState(null,'','#write');setTimeout(()=>templateSheet(),250)}
  const oc=location.hash.match(/^#card-([a-z0-9]+)$/);if(oc){history.replaceState(null,'','#mailbox');setTimeout(()=>openById(oc[1]),0)}
@@ -1665,7 +1672,8 @@ function renderAcct(){
 }
 // ---------- invite links ----------
 const IKEY='postcards.invite.v1';
-const inviteLink=t=>location.origin+location.pathname.replace(/index\.html$/,'')+'#add-'+t;
+// the token rides in both the query and the hash: some QR scanners and link handlers drop the hash
+const inviteLink=t=>location.origin+location.pathname.replace(/index\.html$/,'')+'?add='+t+'#add-'+t;
 const newToken=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};
 let qrLoad=null;
 const loadQR=()=>qrLoad||(qrLoad=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='qr.js';sc.onload=()=>ok(window.qrcode);sc.onerror=()=>{qrLoad=null;no()};document.head.appendChild(sc)}));
@@ -1695,23 +1703,26 @@ function inviteSheet(){
  if(name)show(false);
  else{const go=()=>{const v=$('#invName').value.trim().slice(0,40);if(!v){$('#invName').focus();return}try{localStorage.setItem('postcards.myname',v)}catch(e){}show(false)};$('#invGo').onclick=go;$('#invName').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#invName')?.focus(),200)}
 }
+function inviteDone(){try{localStorage.removeItem('postcards.pendingInvite')}catch(e){}}
+// an invite link opened while the app was reloading or updating: show it once things are ready
+setTimeout(()=>{const pi=ldJ('postcards.pendingInvite',null);if(pi&&pi.t&&Date.now()-pi.at<36e5&&sheet.hidden)acceptInvite(pi.t);else if(pi&&Date.now()-pi.at>=36e5)inviteDone()},2600);
 async function acceptInvite(t){
  sheetIn.innerHTML='<h3>Opening invite…</h3><div id="acBody"></div><button class="wide ghost" id="cx">Close</button>';sheet.hidden=false;$('#cx').onclick=closeSheet;
  const body=$('#acBody');let C,inv;
  try{C=await cloud();const d=await C.F.getDoc(C.F.doc(C.db,'invites',t));inv=d.exists()?d.data():null}catch(e){console.warn(e);sheetIn.querySelector('h3').textContent='Couldn\u2019t open invite';body.innerHTML='<p class="hint2">Check your connection, then tap the link again.</p>';return}
  const h=sheetIn.querySelector('h3');
- if(!inv||!inv.owner){h.textContent='This invite doesn\u2019t work anymore';body.innerHTML='<p class="hint2">It may have been reset. Ask your friend to send you a new one.</p>';return}
+ if(!inv||!inv.owner){inviteDone();h.textContent='This invite doesn\u2019t work anymore';body.innerHTML='<p class="hint2">It may have been reset. Ask your friend to send you a new one.</p>';return}
  const who=inv.name||'your friend';
- if(inv.owner===C.uid){h.textContent='That\u2019s your own invite';body.innerHTML='<p class="hint2">Send it to a friend. When they tap it, you\u2019ll be connected.</p>';return}
- if(contacts.some(c=>c.uid===inv.owner)){h.textContent=`You\u2019re already connected with ${who}`;body.innerHTML=`<p class="hint2">Cards you send ${esc(who)} go straight to their mailbox.</p>`;return}
+ if(inv.owner===C.uid){inviteDone();h.textContent='That\u2019s your own invite';body.innerHTML='<p class="hint2">Send it to a friend. When they tap it, you\u2019ll be connected.</p>';return}
+ if(contacts.some(c=>c.uid===inv.owner)){inviteDone();h.textContent=`You\u2019re already connected with ${who}`;body.innerHTML=`<p class="hint2">Cards you send ${esc(who)} go straight to their mailbox.</p>`;return}
  h.textContent=`Add ${who}?`;
- body.innerHTML=`<p class="hint2" style="text-align:left;font-size:15px">${esc(who)} invited you to swap postcards. Once you\u2019re connected, cards go straight to each other\u2019s mailbox.</p><label class="hint2" for="acName" style="display:block;text-align:left">Your name, so ${esc(who)} knows it\u2019s you</label><input class="linkbox" id="acName" maxlength="40" placeholder="Your name" value="${esc(myName())}" autocomplete="given-name"><button class="wide" id="acGo" style="margin-top:10px">Add ${esc(who)}</button>`;
+ body.innerHTML=`<p class="hint2" style="text-align:left;font-size:15px">${esc(who)} invited you to swap postcards. Once you\u2019re connected, cards go straight to each other\u2019s mailbox.</p><label class="hint2" for="acName" style="display:block;text-align:left">Your name, so ${esc(who)} knows it\u2019s you</label><input class="linkbox" id="acName" maxlength="40" placeholder="Your name" value="${esc(myName())}" autocomplete="given-name"><button class="wide" id="acGo" style="margin-top:10px">Add ${esc(who)}</button>${webPhone()==='and'?`<p class="hint2" style="margin:12px 0 0">Have the Postcards app? ${openInAppHTML('add='+t,'Open this in the app')}</p>`:''}`;
  $('#acGo').onclick=async()=>{const n=$('#acName').value.trim().slice(0,40);if(!n){$('#acName').focus();toast('Add your name first.');return}
   try{localStorage.setItem('postcards.myname',n)}catch(e){}
   const btn=$('#acGo');btn.disabled=true;btn.textContent='Connecting…';
   const ok=await linkWith(inv.owner,inv.name||'',n,t);
   if(!ok){btn.disabled=false;btn.textContent=`Add ${who}`;toast('Couldn\u2019t connect. Check your connection and try again.');return}
-  bridgePush();const promo=appPromoHTML();
+  inviteDone();bridgePush();const promo=appPromoHTML('add='+t);
   if(!promo){closeSheet();toast(`You\u2019re connected with ${who} ♥`);return}
   sheetIn.innerHTML=`<h3>You\u2019re connected with ${esc(who)} \u2665</h3><p class="hint2" style="text-align:left;font-size:15px">Cards ${esc(who)} sends you now go straight to your mailbox.</p>${promo}<button class="wide ghost" id="cx">Done</button>`;$('#cx').onclick=closeSheet};
 }
@@ -2030,7 +2041,7 @@ render();route();
 const ready=Promise.all([idb.get(K.draft),idb.get(K.box),idb.get(K.drafts)]).then(([d,bx,ds])=>{
  if(Array.isArray(ds)){drafts=ds;renderDraftBtn()}
  setTimeout(()=>{if(gFlag.get())syncBox()},800);
- if(!/^#open-/.test(location.hash))setTimeout(()=>onboarding(false),700);
+ if(!/^#open-/.test(location.hash)&&!ldJ('postcards.pendingInvite',null))setTimeout(()=>onboarding(false),700);
  fixNames(d);
  if(d&&!hist.length&&card.sample){card=d;render()}
  if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.filter(b=>!b.archived).length;if(location.hash==='#mailbox')renderBox()}
