@@ -471,11 +471,18 @@ body.selecting #vBox{padding-bottom:130px}
 .tapskip{text-align:center;color:rgba(255,255,255,.7);font-size:14px;margin-top:22px}
 .reader .it{cursor:default;touch-action:auto}
 @keyframes rise{from{transform:translateY(40%) scale(.55) rotate(-4deg);opacity:0}}
-.getapp{position:relative;margin-top:16px;background:#fffdf7;color:#1f1d1a;border-radius:16px;padding:14px 44px 14px 16px;box-shadow:0 6px 0 rgba(10,20,80,.25)}
-.getapp b{display:block;font:700 21px/1.2 Gaegu,cursive;margin-bottom:4px}.getapp span{display:block;font-size:15px}
-.getapp small{display:block;font-size:13px;opacity:.7;margin-top:8px}.getapp ol{margin:8px 0 0;padding-left:20px;font-size:15px}.getapp ol b{display:inline;font:inherit;font-weight:800}
-.gabtn{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;border-radius:14px;background:#e0475f;color:#fff;font-weight:800;text-decoration:none}
-.getapp .gx{position:absolute;top:6px;right:6px;width:40px;height:40px;border:0;background:none;font-size:24px;color:#1f1d1a;border-radius:10px}
+.getapp{display:flex;align-items:center;gap:10px;margin:0 0 12px;background:#fffdf7;color:#1f1d1a;border-radius:14px;padding:8px 6px 8px 12px;box-shadow:0 4px 0 rgba(10,20,80,.25)}
+.getapp .gi{font-size:22px;flex:none}.getapp .gt{flex:1;min-width:0}
+.getapp b{display:block;font:700 19px/1.15 Gaegu,cursive}.getapp small{display:block;font-size:13px;line-height:1.3;opacity:.8}.getapp small b{display:inline;font:inherit;font-weight:800}
+.gabtn{flex:none;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:12px;background:#e0475f;color:#fff;font-weight:800;text-decoration:none}
+.getapp .gx{flex:none;width:40px;height:40px;border:0;background:none;font-size:22px;color:#1f1d1a;border-radius:10px}
+.getapp.big{display:block;padding:14px 16px;margin:14px 0 4px;box-shadow:none;border:2px solid #1f1d1a}
+.getapp.big .gabtn{margin:10px 0 8px}.getapp.big ol{margin:8px 0 0;padding-left:20px;font-size:15px}.getapp.big ol b{display:inline;font:inherit;font-weight:800}
+.reader:has(#rx) #rb{width:min(100%,calc((100svh - 372px)*.8))}
+.reader.promo #rb{width:min(100%,calc((100svh - 368px)*.8))}
+@media (max-width:400px){.getapp:not(.big) .gt small.and{display:none}}
+.reader.promo:has(#rx) #rb{width:min(100%,calc((100svh - 440px)*.8))}
+@media (max-height:720px){.reader:has(#rx) .reacts p{display:none}.reader:has(#rx) .reacts{margin-top:10px}}
 .rbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.rbtns>button{flex:1 1 0;white-space:nowrap}.rbtns.r2{margin-top:8px}.rbtns.r2 button{font-size:15px;padding:0 10px}
 .rbtns button{min-height:46px;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font-weight:800;padding:0 16px}
 .rbtns .pri{background:#fff;color:#1f2f8a}
@@ -557,14 +564,27 @@ const STAMPS=['auto','island','city','mountain','coffee','rainbow','guyana','val
 const nmCls=t=>{const n=[...String(t)].length;return n>22?' s':n>15?' m':''};
 const headH=(to,from,date)=>`<div class="rhead"><div class="who"><span class="lb">To</span><b class="nm${nmCls(to)}">${esc(to)}</b></div><div class="who"><span class="lb">From</span><b class="nm${nmCls(from)}">${esc(from)}</b></div>${date?`<small>${esc(date)}</small>`:''}</div>`;
 const APK_URL='https://github.com/DaOddOneOut/postcards/releases/download/android/Postcards.apk';
+// which phone is viewing in a browser (not the app, not an installed home-screen app): 'and' | 'ios' | ''
+function webPhone(){
+ if(window.PostcardsAndroid||inPreview)return '';
+ try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return ''}catch(e){return ''}
+ const ua=navigator.userAgent;if(/Android/i.test(ua))return 'and';if(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1))return 'ios';return '';
+}
+const IOS_STEPS='Tap the Share button (the square with an arrow \u2191) in Safari, then <b>Add to Home Screen</b>.';
+// slim strip above an opened card
 function appBanner(p){
- if(!p||!p.received||window.PostcardsAndroid||inPreview)return;
- try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone||localStorage.getItem('postcards.appbanner.x'))return}catch(e){return}
- const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/i.test(ua);
- if(!ios&&!and)return;
+ const k=webPhone();if(!p||!p.received||!k)return;
+ try{if(localStorage.getItem('postcards.appbanner.x'))return}catch(e){return}
  const body=$('#rbody');if(!body||$('#getApp'))return;
- body.insertAdjacentHTML('beforeend',`<div class="getapp" id="getApp"><button class="gx" id="gaX" aria-label="Hide">\u00d7</button><b>Keep your postcards in one place</b>${and?`<span>Get the Postcards app to send cards back and get new ones in your mailbox.</span><a class="gabtn" href="${APK_URL}">Download the Android app</a><small>Your phone will ask you to allow installing from this source. That\u2019s expected for apps shared by friends.</small>`:`<span>Add Postcards to your Home Screen so your mailbox is one tap away.</span><ol><li>Tap the Share button (the square with an arrow \u2191) at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>.</li></ol>`}</div>`);
- $('#gaX').onclick=()=>{try{localStorage.setItem('postcards.appbanner.x','1')}catch(e){}$('#getApp').remove()};
+ body.insertAdjacentHTML('afterbegin',`<div class="getapp" id="getApp"><span class="gi" aria-hidden="true">\ud83d\udcf2</span><div class="gt"><b>${k==='and'?'Get the app':'Keep Postcards on your Home Screen'}</b><small class="${k}">${k==='and'?'Write back and get new cards right in your mailbox.':IOS_STEPS}</small></div>${k==='and'?`<a class="gabtn" href="${APK_URL}">Download</a>`:''}<button class="gx" id="gaX" aria-label="Hide">\u00d7</button></div>`);
+ body.closest('.reader')?.classList.add('promo');
+ $('#gaX').onclick=()=>{try{localStorage.setItem('postcards.appbanner.x','1')}catch(e){}$('#getApp').remove();body.closest('.reader')?.classList.remove('promo')};
+}
+// fuller version for the invite screen
+function appPromoHTML(){
+ const k=webPhone();if(!k)return '';
+ return k==='and'?`<div class="getapp big"><b>Get the Postcards app</b><small>Cards from friends show up in your mailbox, and you can write back any time.</small><a class="gabtn" href="${APK_URL}">Download the Android app</a><small>Your phone will ask you to allow installing from this source. That\u2019s expected for apps shared by friends.</small></div>`
+  :`<div class="getapp big"><b>Keep Postcards on your Home Screen</b><small>So your mailbox is one tap away.</small><ol><li>Tap the Share button (the square with an arrow \u2191) at the bottom of Safari.</li><li>Tap <b>Add to Home Screen</b>.</li></ol></div>`;
 }
 const isEmptyPh=it=>it.type==='photo'&&(!it.src||it.src===PH||/hold(%20|\s)to(%20|\s)add(%20|\s)photo/i.test(String(it.src).slice(0,4000)));
 const realPh=c=>(c.items||[]).find(x=>x.type==='photo'&&x.src&&!String(x.src).startsWith('data:image/svg'));
@@ -1621,7 +1641,9 @@ async function acceptInvite(t){
   const btn=$('#acGo');btn.disabled=true;btn.textContent='Connecting…';
   const ok=await linkWith(inv.owner,inv.name||'',n,t);
   if(!ok){btn.disabled=false;btn.textContent=`Add ${who}`;toast('Couldn\u2019t connect. Check your connection and try again.');return}
-  closeSheet();bridgePush();toast(`You\u2019re connected with ${who} ♥`)};
+  bridgePush();const promo=appPromoHTML();
+  if(!promo){closeSheet();toast(`You\u2019re connected with ${who} ♥`);return}
+  sheetIn.innerHTML=`<h3>You\u2019re connected with ${esc(who)} \u2665</h3><p class="hint2" style="text-align:left;font-size:15px">Cards ${esc(who)} sends you now go straight to your mailbox.</p>${promo}<button class="wide ghost" id="cx">Done</button>`;$('#cx').onclick=closeSheet};
 }
 $('#invBtn').onclick=inviteSheet;
 $('#frBtn').onclick=()=>friendsSheet();
