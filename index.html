@@ -425,8 +425,11 @@ body.selecting .toast.act,body.selecting .toast.low{bottom:calc(130px + env(safe
 .stamp img.fit{object-fit:contain;padding:2px}
 .envbtn .e{container-type:inline-size}
 .toline{z-index:3;position:absolute;left:12%;right:12%;bottom:3%;text-align:center;font:700 8cqw/1 'Caveat',cursive;color:#1f1d1a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transform:rotate(-2deg)}
+.toline.sm{font-size:6.4cqw}.toline.xs{font-size:5.4cqw}
+.e:has(.eb) .toline.sm,.e:has(.eb) .toline.xs{left:14%;right:14%}
 .tag{display:inline-block;font:800 11px Nunito,sans-serif;background:#ffd447;color:#1f1d1a;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 .tag.in{background:#fff;color:#1f2f8a}
+.tag.new{background:#e0475f;color:#fff}.tag.in.ask{background:#ffd447;color:#1f1d1a}.envcell small .when{white-space:nowrap}
 .linkbox{width:100%;min-height:46px;border:2px dashed var(--line);border-radius:12px;padding:0 12px;font-size:15px;background:transparent}
 .envbtn small{display:block;font-size:13px;margin-top:8px;color:rgba(255,255,255,.85)}
 .nobox{text-align:center;padding:40px 16px;background:var(--bg2);border-radius:18px}
@@ -1216,6 +1219,9 @@ async function doSeal(){
 }
 
 const fmt=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+const fmtS=iso=>{const d=new Date(iso);return d.toLocaleDateString(undefined,d.getFullYear()===new Date().getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})};
+const isNew=p=>p.received&&!p.seen&&!p.openedMarked&&!lockedUntil(p);
+const invTag=p=>{const v=p.card.invite,past=new Date(v.when)<new Date();let x='';if(p.received)x=p.rsvp==='yes'?' \u00b7 Going \u2713':p.rsvp==='no'?' \u00b7 Can\u2019t go':past?'':' \u00b7 RSVP?';else if((p.rsvps||[]).length)x=' \u00b7 '+p.rsvps.filter(y=>y.v==='yes').length+' in';return `<b class="tag in${p.received&&!p.rsvp&&!past?' ask':''}">\ud83d\udcc5 ${esc(invShort(v.when))}${x}</b>`};
 const fromFriend=(p,c)=>{const ns=[normName(cName(c)),normName(c.name)].filter(Boolean);if(p.received)return ns.includes(normName(p.from));if(p.deliveredGroup){const g=groups.find(x=>x.id===p.deliveredGroup);if(g&&g.uids.includes(c.uid))return true}return p.deliveredUid===c.uid||ns.includes(normName(p.to))};
 function inFilter(p,f){
  if(f==='archived')return !!p.archived;
@@ -1279,7 +1285,7 @@ function renderBox(){
   const st=sp?`<img src="art/stamp-${p.card.stamp}.webp" alt="">`:ph?`<img src="${esc(ph.src)}" alt="">`:(sk?stkImg(sk.kind,'fit'):stkImg('heart','fit'));
   const ea=ENVART[setFor(p.card)];
   const art=ea?`<img class="eb" src="art/envelope-${ea}.webp" alt="">${NOSEAL.includes(ea)?`<img class="ts es" src="${sealSrc(p.card.seal)}" alt="">`:''}`:`<div class="ly">${envSVG(p.card)}</div><div class="ly tf">${flapH(p.card)}</div><img class="ts" src="${sealSrc(p.card.seal)}" alt="">`;
-  return `<div class="envcell"><button class="envbtn${picked.has(p.id)?' picked':''}" data-i="${i}"${selMode?` aria-pressed="${picked.has(p.id)}"`:''}><span class="tick" aria-hidden="true">\u2713</span><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline">to: ${esc(p.to||'someone special')}${p.card.envNote?`<em>${esc(p.card.envNote)}</em>`:''}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${p.received?'<b class="tag in">received</b>':p.openedAt?`<b class="tag ok">opened ${esc(fmtWhen(p.openedAt))}${p.reaction?`<span class="rxe">${esc(p.reaction)}</span>`:''}</b>`:p.sentId?'<b class="tag">sent</b>':'<b class="tag draft">not sent</b>'}${p.card&&p.card.invite&&p.card.invite.when?`<b class="tag in">📅 ${esc(invShort(p.card.invite.when))}${!p.received&&(p.rsvps||[]).length?' \u00b7 '+p.rsvps.filter(x=>x.v==='yes').length+' in':''}</b>`:''}${p.received?`from ${esc(p.from||'someone')}`:`to ${esc(p.to||'someone special')}`} · ${fmt(p.created)}</small></button>${!p.received&&!p.sentId?`<button class="sendnow" data-send="${i}">Send \u2709\ufe0f</button>`:''}</div>`;
+  return `<div class="envcell"><button class="envbtn${picked.has(p.id)?' picked':''}" data-i="${i}"${selMode?` aria-pressed="${picked.has(p.id)}"`:''}><span class="tick" aria-hidden="true">\u2713</span><div class="e" style="--r:${[-3,2,-1,3][i%4]}deg">${art}<div class="stamp${sp?' art':''}">${st}</div><div class="toline${(()=>{const n=[...(p.received?'from: '+(p.from||'someone'):'to: '+(p.to||'someone special'))].length;return n>18?' xs':n>12?' sm':''})()}">${p.received?`from: ${esc(p.from||'someone')}`:`to: ${esc(p.to||'someone special')}`}${p.card.envNote?`<em>${esc(p.card.envNote)}</em>`:''}</div></div><small>${lockedUntil(p)?`<b class="tag lock">opens ${esc(fmtDay(lockedUntil(p)))}</b>`:''}${isNew(p)?'<b class="tag new">New</b>':''}${p.received?(boxFilter==='in'?'':'<b class="tag in">received</b>'):p.openedAt?`<b class="tag ok">opened ${esc(fmtWhen(p.openedAt))}${p.reaction?`<span class="rxe">${esc(p.reaction)}</span>`:''}</b>`:p.sentId?(boxFilter==='out'?'':'<b class="tag">sent</b>'):'<b class="tag draft">not sent</b>'}${p.card&&p.card.invite&&p.card.invite.when?invTag(p):''}<span class="when">${fmtS(p.created)}</span></small></button>${!p.received&&!p.sentId?`<button class="sendnow" data-send="${i}">Send \u2709\ufe0f</button>`:''}</div>`;
  }).join('')+'</div>';
  updSelBar();
 }
@@ -1329,6 +1335,7 @@ function openCard(i){
  const p=box[i];if(!p)return;
  if(p.isNew){delete p.isNew;persist(K.box,box);bridgePush()}
  if(p.received&&lockedUntil(p)){lockedView(p);return}
+ if(p.received&&!p.seen){p.seen=true;persist(K.box,box);if(location.hash==='#mailbox')renderBox()}
  const ov=$('#readOv');
  const ph=realPh(p.card),nt=p.card.items.find(x=>x.type==='note'&&x.color!=='none'),pc={...p.card,to:p.to};
  ov.innerHTML=`<div class="reader">${headH(p.to||'someone special',p.from||(p.received?'someone':'you'),fmt(p.created))}
