@@ -22,6 +22,21 @@ class MainActivity : Activity() {
         private const val PICK = 41
         private const val MIC = 42
         private const val NOTIF = 43
+        /** Google sign-in result waiting for the web app to pick up (JSON or null). */
+        @Volatile var pendingAuth: String? = null
+        private val SAFE = Regex("^[A-Za-z0-9._%-]{1,4096}$")
+
+        /** True if this intent was the Google sign-in hand-back; stores it for the web app. */
+        fun takeAuthIntent(i: Intent?): Boolean {
+            val d = i?.data ?: return false
+            if (d.scheme != "postcards" || d.host != "gauth") return false
+            val t = d.getQueryParameter("t") ?: return true
+            val st = d.getQueryParameter("s") ?: return true
+            if (!SAFE.matches(t) || !SAFE.matches(st)) return true
+            pendingAuth = org.json.JSONObject().put("t", t).put("s", st).toString()
+            return true
+        }
+
         fun intentFor(c: Context, hash: String) = Intent(c, MainActivity::class.java)
             .putExtra("hash", hash)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -46,6 +61,7 @@ class MainActivity : Activity() {
             }
         }
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
+        else if (takeAuthIntent(intent)) web.loadUrl(Web.urlFor("#mailbox", null))
         else web.loadUrl(Web.urlFor(intent.getStringExtra("hash"), intent.data))
         InboxWorker.schedule(this)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -56,6 +72,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
         setIntent(i)
+        if (takeAuthIntent(i)) { web.evaluateJavascript("window.takeAppAuth&&takeAppAuth()", null); return }
         val data = i.data
         val hash = i.getStringExtra("hash")
         if (data != null) web.loadUrl(Web.urlFor(null, data))

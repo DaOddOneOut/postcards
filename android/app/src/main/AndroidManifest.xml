@@ -31,6 +31,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="daoddoneout.github.io" android:pathPrefix="/postcards" />
             </intent-filter>
+            <!-- Back from the Google sign-in page (daoddoneout.github.io/pc-signin) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="postcards" android:host="gauth" />
+            </intent-filter>
         </activity>
 
         <activity

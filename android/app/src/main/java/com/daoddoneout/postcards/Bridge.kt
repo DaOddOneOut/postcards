@@ -57,6 +57,21 @@ class Bridge(private val act: Activity) {
         }
     }
 
+    /** Opens the Google sign-in page in the phone's browser (only that page). */
+    @JavascriptInterface
+    fun openSignIn(url: String) {
+        if (!url.startsWith("https://daoddoneout.github.io/pc-signin/")) return
+        act.runOnUiThread {
+            try {
+                act.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
+            } catch (e: Exception) { }
+        }
+    }
+
+    /** Hands the waiting Google sign-in result to the web app once. */
+    @JavascriptInterface
+    fun takeAuth(): String { val v = MainActivity.pendingAuth ?: ""; MainActivity.pendingAuth = null; return v }
+
     @JavascriptInterface
     fun isApp(): Boolean = true
 }
