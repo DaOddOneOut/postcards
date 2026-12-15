@@ -1321,7 +1321,7 @@ function cloud(){
   const app=A.initializeApp(cfg),auth=U.getAuth(app);
   await auth.authStateReady();
   if(!auth.currentUser)await U.signInAnonymously(auth);
-  const o={db:F.getFirestore(app),auth,U,F,get uid(){return auth.currentUser&&auth.currentUser.uid}};
+  const o={db:F.getFirestore(app),auth,U,F,cfg,get uid(){return auth.currentUser&&auth.currentUser.uid}};
   return o;
  })();
  fbP.catch(()=>{fbP=null});
@@ -1434,7 +1434,39 @@ async function syncBox(){
 }
 const syncSoon=()=>{if(!gFlag.get())return;clearTimeout(syncT);syncT=setTimeout(syncBox,1500)};
 async function tombstone(p){if(!gFlag.get())return;try{const C=await cloud(),u=googleUser(C);if(u)await C.F.setDoc(C.F.doc(C.db,'users',u.uid,'box',p.id),{deleted:true,u:Date.now()})}catch(e){}}
+// Google's own sign-in button (Google Identity Services) gives a Google ID token straight to this page,
+// so no Firebase pop-up helper is needed. Used when firebase-config.js has googleClientId.
+let gisP=null;
+const loadGis=()=>gisP||(gisP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>ok(window.google);sc.onerror=()=>{gisP=null;no(new Error('gis'))};document.head.appendChild(sc)}));
+async function finishGoogle(t){
+ try{
+  const C=await cloud(),{auth,U}=C,cred=U.GoogleAuthProvider.credential(t);
+  try{
+   if(auth.currentUser&&auth.currentUser.isAnonymous)await U.linkWithCredential(auth.currentUser,cred);
+   else await U.signInWithCredential(auth,cred);
+  }catch(e){
+   if(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use'){await U.signInWithCredential(auth,U.GoogleAuthProvider.credentialFromError(e)||cred)}
+   else throw e;
+  }
+  gFlag.set(true);toast('Backed up! Your mailbox now follows your Google account.');await syncBox();bridgePush();
+ }catch(e){console.error(e);toast('Couldn\u2019t finish the backup. Tap Backup and try again.')}
+ finally{renderAcct()}
+}
 async function googleSignIn(){
+ let cid='';try{cid=((await cloud()).cfg||{}).googleClientId||''}catch(e){}
+ if(cid)return gisSheet(cid);
+ return googlePopup();
+}
+async function gisSheet(cid){
+ sheetIn.innerHTML=`<h3>Back up with Google</h3><p class="hint2" style="text-align:left;font-size:15px">Your mailbox will follow your Google account, so you can get your cards back on a new phone.</p><div id="gisBtn" style="display:flex;justify-content:center;min-height:48px;margin:10px 0"><p class="hint2">Loading Google\u2026</p></div><button class="wide ghost" id="cx">Not now</button>`;
+ sheet.hidden=false;$('#cx').onclick=closeSheet;
+ try{const g=await loadGis();
+  g.accounts.id.initialize({client_id:cid,ux_mode:'popup',auto_select:false,callback:r=>{closeSheet();if(r&&r.credential)finishGoogle(r.credential)}});
+  const el=$('#gisBtn');if(!el)return;el.innerHTML='';
+  g.accounts.id.renderButton(el,{type:'standard',theme:'outline',size:'large',text:'continue_with',shape:'pill',width:Math.min(320,el.clientWidth||300)});
+ }catch(e){const el=$('#gisBtn');if(el)el.innerHTML='<p class="hint2">Couldn\u2019t load Google sign-in. Check your connection and try again.</p>'}
+}
+async function googlePopup(){
  const btn=$('#gIn');if(btn){btn.disabled=true;btn.textContent='Opening Google…'}
  try{
   const C=await cloud(),{auth,U}=C,prov=new U.GoogleAuthProvider();
@@ -1462,18 +1494,7 @@ async function gotGoogle(t,st){
  let want=null;try{want=JSON.parse(localStorage.getItem(AKEY)||'null')}catch(e){}
  if(!want||want.s!==st||Date.now()-want.at>30*60*1000){toast('That sign-in link expired. Tap Backup and try again.');return}
  try{localStorage.removeItem(AKEY)}catch(e){}
- try{
-  const C=await cloud(),{auth,U}=C,cred=U.GoogleAuthProvider.credential(t);
-  try{
-   if(auth.currentUser&&auth.currentUser.isAnonymous)await U.linkWithCredential(auth.currentUser,cred);
-   else await U.signInWithCredential(auth,cred);
-  }catch(e){
-   if(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use'){await U.signInWithCredential(auth,U.GoogleAuthProvider.credentialFromError(e)||cred)}
-   else throw e;
-  }
-  gFlag.set(true);toast('Backed up! Your mailbox now follows your Google account.');await syncBox();bridgePush();
- }catch(e){console.error(e);toast('Couldn\u2019t finish the backup. Tap Backup and try again.')}
- finally{renderAcct()}
+ await finishGoogle(t);
 }
 window.takeAppAuth=()=>{try{const A2=window.PostcardsAndroid,j=A2&&A2.takeAuth&&A2.takeAuth();if(j){const o=JSON.parse(j);ready.then(()=>gotGoogle(o.t,o.s))}}catch(e){console.warn(e)}};
 setTimeout(()=>window.takeAppAuth(),600);
