@@ -397,6 +397,7 @@ body:has(#sheet:not([hidden])) .toast.act{bottom:calc(92px + env(safe-area-inset
 .sbrow .sbdel{border-color:#ff9aa9;background:rgba(224,71,95,.25)}.sbrow .sbdel.arm{background:#e0475f;border-color:#e0475f;flex:2}
 .sbrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.selecting #vBox{padding-bottom:130px}
+body.selecting .toast.act,body.selecting .toast.low{bottom:calc(130px + env(safe-area-inset-bottom))}
 .tag.draft{background:rgba(255,255,255,.25);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
 .envbtn{background:none;border:0;padding:0;text-align:left;color:#fff}
@@ -1247,7 +1248,7 @@ function renderBox(){
  $('#boxCount').textContent=box.filter(b=>!b.archived).length;
  renderHint();renderBday();
  const L=$('#boxList');
- if(!box.length){if(selMode)endSelect();$('#boxTools').innerHTML='';$('#selBtn').hidden=true;L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here. Cards friends send you land here too.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
+ if(!box.length){selMode=false;picked.clear();updSelBar();$('#boxTools').innerHTML='';$('#selBtn').hidden=true;L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here. Cards friends send you land here too.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
  const live=box.filter(b=>!b.archived),nTodo=live.filter(p=>!p.received&&!p.sentId).length,fr=contacts.filter(c=>live.some(p=>fromFriend(p,c))),nArch=box.length-live.length;
  if(boxFilter.startsWith('f:')&&!fr.some(c=>'f:'+c.uid===boxFilter))boxFilter='all';
  if(boxFilter==='archived'&&!nArch)boxFilter='all';
@@ -1713,8 +1714,8 @@ async function acceptInvite(t){
  const h=sheetIn.querySelector('h3');
  if(!inv||!inv.owner){inviteDone();h.textContent='This invite doesn\u2019t work anymore';body.innerHTML='<p class="hint2">It may have been reset. Ask your friend to send you a new one.</p>';return}
  const who=inv.name||'your friend';
- if(inv.owner===C.uid){inviteDone();h.textContent='That\u2019s your own invite';body.innerHTML='<p class="hint2">Send it to a friend. When they tap it, you\u2019ll be connected.</p>';return}
- if(contacts.some(c=>c.uid===inv.owner)){inviteDone();h.textContent=`You\u2019re already connected with ${who}`;body.innerHTML=`<p class="hint2">Cards you send ${esc(who)} go straight to their mailbox.</p>`;return}
+ if(inv.owner===C.uid){inviteDone();h.textContent='That\u2019s your own invite';body.innerHTML='<p class="hint2">Send it to a friend. When they tap it, you\u2019ll be connected.</p>'+appPromoHTML('add='+t);return}
+ if(contacts.some(c=>c.uid===inv.owner)){inviteDone();h.textContent=`You\u2019re already connected with ${who}`;body.innerHTML=`<p class="hint2">Cards you send ${esc(who)} go straight to their mailbox.</p>`+appPromoHTML('add='+t);return}
  h.textContent=`Add ${who}?`;
  body.innerHTML=`<p class="hint2" style="text-align:left;font-size:15px">${esc(who)} invited you to swap postcards. Once you\u2019re connected, cards go straight to each other\u2019s mailbox.</p><label class="hint2" for="acName" style="display:block;text-align:left">Your name, so ${esc(who)} knows it\u2019s you</label><input class="linkbox" id="acName" maxlength="40" placeholder="Your name" value="${esc(myName())}" autocomplete="given-name"><button class="wide" id="acGo" style="margin-top:10px">Add ${esc(who)}</button>${webPhone()==='and'?`<p class="hint2" style="margin:12px 0 0">Have the Postcards app? ${openInAppHTML('add='+t,'Open this in the app')}</p>`:''}`;
  $('#acGo').onclick=async()=>{const n=$('#acName').value.trim().slice(0,40);if(!n){$('#acName').focus();toast('Add your name first.');return}
