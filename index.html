@@ -98,6 +98,11 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .voice.playing .reel{animation:spin 1s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes spin{to{transform:rotate(360deg)}}
 .reader .voice{cursor:pointer}
+.tplrow{display:flex;justify-content:flex-end;gap:8px;margin:0 0 12px;flex-wrap:wrap}.tplrow .tplbtn{margin:0}
+.tplbtn i{font-style:normal;background:#fff;color:#1f2f8a;border-radius:999px;padding:0 7px;margin-left:4px;font:800 13px Nunito,sans-serif}
+.dlist .dcell{position:relative}.dlist .dopen{width:100%}.dlist span small{display:block;font:12px Nunito,sans-serif;opacity:.65}
+.ddel{position:absolute;top:4px;right:4px;z-index:2;display:inline-flex;align-items:center;gap:4px;min-width:40px;height:40px;justify-content:center;border-radius:12px;border:0;background:rgba(255,255,255,.92);color:#c4314b;font-weight:800;padding:0 8px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.ddel.arm{background:#e0475f;color:#fff}.ddel svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tplbtn{display:block;margin:0 0 12px auto;background:none;border:2px dashed rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 14px;font:700 17px Gaegu,cursive;min-height:38px}
 .tpls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:2px}
 .tpls,.tpls *{touch-action:pan-y!important}
@@ -188,7 +193,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <label>from <input id="from" maxlength="40" placeholder="you" autocomplete="off"></label>
   </div>
   <p class="sample" id="sampleNote" hidden><span>This is a sample card to play with.</span><button id="startFresh">Start a blank one</button></p>
-  <button class="tplbtn" id="tplBtn">Start from a template</button>
+  <div class="tplrow"><button class="tplbtn" id="draftBtn">Drafts</button><button class="tplbtn" id="tplBtn">Start from a template</button></div>
   <div class="stage"><div class="board" id="board" aria-label="Postcard canvas"></div></div>
   <p class="tip" id="tip">Tap anything to edit it · pinch to resize · double-tap to lock</p>
   <div class="ctx" id="selbar" hidden></div>
@@ -622,7 +627,7 @@ const fcss=k=>(FILTERS[k]||FILTERS.none)[1];
 const SHAPES={sq:['Square','1'],tall:['Tall','4/5'],wide:['Wide','5/4']};
 const ar=()=>'1';
 const imgStyle=it=>{const x=it.px??50,y=it.py??50,z=it.zoom||1;return `filter:${fcss(it.filter)};object-position:${x}% ${y}%;transform:scale(${z});transform-origin:${x}% ${y}%`};
-const K={draft:'postcards.draft.v1',box:'postcards.box.v1'};
+const K={draft:'postcards.draft.v1',box:'postcards.box.v1',drafts:'postcards.drafts.v1'};
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const idb=(()=>{let dbp;try{dbp=new Promise((ok,no)=>{const r=indexedDB.open('postcards',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch(e){dbp=Promise.reject(e)}dbp.catch(()=>{});
  return{get:k=>dbp.then(db=>new Promise((ok,no)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})),
@@ -662,6 +667,34 @@ let sel=null,hist=[],redo=[];
 const pushHist=p=>{hist.push(p);if(hist.length>60)hist.shift();redo.length=0};
 const board=$('#board');
 const snap=()=>JSON.stringify(card);
+// ---------- more than one draft: `card` is the one being edited; the rest wait in `drafts` ----------
+let drafts=store.get(K.drafts,[]);if(!Array.isArray(drafts))drafts=[];
+const hasContent=c=>!!c&&!c.sample&&(((c.items||[]).length>0)||((c.ink||[]).length>0));
+const MAXD=30;
+function stashCurrent(){
+ if(!hasContent(card))return false;
+ if(!card.did)card.did=uid();
+ const i=drafts.findIndex(d=>d.id===card.did),rec={id:card.did,u:Date.now(),card:JSON.parse(JSON.stringify(card))};
+ if(i>=0)drafts[i]=rec;else{if(drafts.length>=MAXD){drafts.sort((a,b)=>b.u-a.u);drafts.length=MAXD-1}drafts.push(rec)}
+ persist(K.drafts,drafts);renderDraftBtn();return true;
+}
+// replace the card being edited with `next`, keeping the old one as a draft (no undo across cards)
+function switchTo(next){const kept=stashCurrent();next.did=next.did||uid();card=next;hist=[];redo=[];sel=null;render();saveDraft();return kept}
+function renderDraftBtn(){const b=$('#draftBtn');if(b)b.innerHTML=`Drafts${drafts.length?` <i>${drafts.length}</i>`:''}`}
+function draftsSheet(){
+ const list=drafts.slice().sort((a,b)=>b.u-a.u);
+ sheetIn.innerHTML=`<h3>Drafts</h3><p class="hint2" style="text-align:left;font-size:15px">Cards you\u2019re still working on. Tap one to pick it back up. The card you\u2019re on now is saved here automatically.</p><button class="wide" id="dNew" style="margin-bottom:12px">+ New card</button>${list.length?`<div class="tpls dlist">${list.map(d=>`<div class="dcell" data-d="${esc(d.id)}"><button class="dopen" data-open="1" aria-label="Open draft${d.card.to?' to '+esc(d.card.to):''}"><div class="board tplb" id="dp_${esc(d.id)}"></div><span>${d.card.to?'to '+esc(d.card.to):'No name yet'}<small>${esc(fmtWhen(d.u))}</small></span></button><button class="ddel" data-del="1" aria-label="Delete draft">${IC.trash}</button></div>`).join('')}</div>`:'<p class="hint2">No other drafts yet. When you start a new card, the one you were on waits here.</p>'}<div class="sb tplsb"><button id="cx">Close</button></div>`;
+ sheet.hidden=false;$('#cx').onclick=closeSheet;
+ list.forEach(d=>{const el=document.getElementById('dp_'+d.id);if(el)paintBoard(el,d.card,false)});
+ $('#dNew').onclick=()=>{closeSheet();const kept=switchTo(blank(card));location.hash='write';toast(kept?'New card. Your other one is in Drafts.':'New card.')};
+ sheetIn.querySelectorAll('.dcell').forEach(cell=>{const id=cell.dataset.d;
+  cell.querySelector('[data-open]').onclick=()=>{const i=drafts.findIndex(d=>d.id===id);if(i<0)return;const d=drafts[i];stashCurrent();const j=drafts.findIndex(x=>x.id===id);drafts.splice(j,1);persist(K.drafts,drafts);
+   const next=d.card;next.did=d.id;card=next;hist=[];redo=[];sel=null;closeSheet();pickSet(setFor(card)||curSet||'everyday');render();saveDraft();renderDraftBtn();location.hash='write';toast(card.to?`Back to your card for ${card.to}.`:'Back to your draft.')};
+  cell.querySelector('[data-del]').onclick=e=>{const b=e.currentTarget;if(!b.classList.contains('arm')){b.classList.add('arm');b.innerHTML=IC.trash+'<span>Delete?</span>';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.innerHTML=IC.trash}},3000);return}
+   const i=drafts.findIndex(d=>d.id===id);if(i<0)return;const [gone]=drafts.splice(i,1);persist(K.drafts,drafts);renderDraftBtn();cell.remove();
+   toastAction('Draft deleted.','Undo',()=>{drafts.push(gone);persist(K.drafts,drafts);renderDraftBtn();if(!sheet.hidden&&$('#dNew'))draftsSheet()})};
+ });
+}
 let saveT;const saveDraft=()=>{clearTimeout(saveT);saveT=setTimeout(()=>persist(K.draft,card).then(ok=>{if(!ok)toast('Couldn\u2019t save the draft. Try fewer or smaller photos.')}),250);return true};
 function change(fn){const p=snap();fn();if(snap()!==p)pushHist(p);card.sample=false;render()}
 const find=id=>card.items.find(i=>i.id===id);
@@ -749,7 +782,7 @@ function render(){
  board.classList.toggle('grab',!!(sel&&!find(sel)?.locked));board.classList.toggle('drawing',drawing);
  $('#addDraw').classList.toggle('on',drawing);
  document.querySelector('.tray').classList.toggle('locked',drawing);
- $('#tplBtn').disabled=drawing;
+ $('#tplBtn').disabled=drawing;{const db=$('#draftBtn');if(db)db.disabled=drawing}
  $('#addDraw').lastChild.textContent=drawing?'Done':'Draw';
  for(const k of['to','from']){const i=$('#'+k);if(document.activeElement!==i)i.value=card[k]||''}
  $('#sampleNote').hidden=!card.sample;
@@ -968,6 +1001,7 @@ function photoSheet(it){
 }
 $('#addVoice').onclick=()=>{if(card.items.filter(x=>x.type==='voice').length>=6){toast('That\u2019s 6 voice notes \u2014 the most one card can carry.');return}voiceSheet(null)};
 $('#tplBtn').onclick=()=>templateSheet();
+$('#draftBtn').onclick=()=>draftsSheet();renderDraftBtn();
 $('#addPhoto').onclick=()=>{replaceId=null;$('#file').click()};
 $('#file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';const rid=replaceId;replaceId=null;if(!f)return;
@@ -1181,8 +1215,8 @@ function openCard(i){
  $('#rClose').onclick=()=>{if(voiceAudio)playVoice(null,voiceEl);ov.hidden=true;ov.innerHTML=''};
  $('#rSave').onclick=()=>exportCard(p.card,p.to);
  if($('#rSend'))$('#rSend').onclick=()=>sendSheet(p,false);
- if($('#rBack'))$('#rBack').onclick=()=>{const p2=snap();card=blank(card);card.to=p.from||'';card.from=p.to||card.from;pushHist(p2);sel=null;ov.hidden=true;ov.innerHTML='';location.hash='write';render();toast('Write your reply, then seal it.')};
- $('#rCopy').onclick=()=>{const p2=snap();card=JSON.parse(JSON.stringify(p.card));card.items.forEach(x=>x.id=uid());card.sample=false;pushHist(p2);sel=null;ov.hidden=true;ov.innerHTML='';location.hash='write';render()};
+ if($('#rBack'))$('#rBack').onclick=()=>{const n=blank(card);n.to=p.from||'';n.from=p.to||card.from;switchTo(n);ov.hidden=true;ov.innerHTML='';location.hash='write';render();toast('Write your reply, then seal it.')};
+ $('#rCopy').onclick=()=>{const n=JSON.parse(JSON.stringify(p.card));n.items.forEach(x=>x.id=uid());n.sample=false;delete n.did;switchTo(n);ov.hidden=true;ov.innerHTML='';location.hash='write';render()};
  const d=$('#rDel');
  d.onclick=()=>{
   if(!d.classList.contains('arm')){d.classList.add('arm');d.innerHTML=IC.trash+`<span>${p.sentId?'Tap again to delete and unsend':'Tap again to delete'}</span>`;return}
@@ -1215,7 +1249,7 @@ function route(){
  const nw=location.hash.match(/^#new-([a-z-]+)(?:\/(.*))?$/);
  if(nw){history.replaceState(null,'','#write');setTimeout(()=>{const key=nw[1],to=nw[2]?decodeURIComponent(nw[2]).slice(0,40):'';
   const t=TEMPLATES.find(x=>x.name.toLowerCase().replace(/[^a-z]+/g,'-')===key);
-  change(()=>{if(t)card=tplCard(t,card);if(to)card.to=to;sel=null});if(t)pickSet(setFor(card)||'everyday');
+  if(hasContent(card)){const n=t?tplCard(t,card):blank(card);n.to=to||'';switchTo(n)}else change(()=>{if(t)card=tplCard(t,card);if(to)card.to=to;sel=null});if(t)pickSet(setFor(card)||'everyday');
   toast(to?`Making a card for ${to} 🎂`:'Template ready.')},0)}
  const v=location.hash==='#mailbox'?'box':'write';
  if(v==='write'){dropUndo();if(selMode)endSelect()}
@@ -1304,7 +1338,7 @@ function templateSheet(){
  sheet.hidden=false;
  TEMPLATES.forEach((t,i)=>paintBoard($('#tp'+i),tplCard(t),false));
  $('#cx').onclick=closeSheet;
- sheetIn.querySelector('.tpls').onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;const t=TEMPLATES[+b.dataset.tp];closeSheet();change(()=>{card=tplCard(t,card);sel=null});pickSet(setFor(card)||'everyday');render();location.hash='write';toast(`${t.name} card ready. Undo brings back your old one.`)};
+ sheetIn.querySelector('.tpls').onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;const t=TEMPLATES[+b.dataset.tp];closeSheet();if(hasContent(card)){switchTo(tplCard(t,card));card.to='';pickSet(setFor(card)||'everyday');render();location.hash='write';toast(`${t.name} card ready. Your other card is in Drafts.`)}else{change(()=>{card=tplCard(t,card);sel=null});pickSet(setFor(card)||'everyday');render();location.hash='write';toast(`${t.name} card ready. Undo brings back your old one.`)}};
 }
 
 // ---------- Stage 2: send by link (Firebase, free Spark plan) ----------
@@ -1676,7 +1710,7 @@ function quickWrite(preTo){
   if(msg.value.trim())c.items=[{id:uid(),type:'note',x:50,y:46,w:64,r:-2,z:1,color:NOTE[0],text:msg.value.trim(),font:'neat',ts:'m',ink:INKS[0]}];return c};
  const done=()=>{if(AND&&AND.close)AND.close();else{q.remove();document.body.classList.remove('quick');location.hash='write'}};
  $('#qx').onclick=done;
- $('#qmore').onclick=async()=>{const c=build();card=c;sel=null;await persist(K.draft,card);if(AND&&AND.openApp)AND.openApp('#write');else{q.remove();document.body.classList.remove('quick');location.hash='write';render()}};
+ $('#qmore').onclick=async()=>{const c=build();stashCurrent();c.did=uid();card=c;sel=null;await persist(K.draft,card);await persist(K.drafts,drafts);if(AND&&AND.openApp)AND.openApp('#write');else{q.remove();document.body.classList.remove('quick');location.hash='write';render()}};
  $('#qsend').onclick=async()=>{
   if(!msg.value.trim()){msg.focus();toast('Write a little message first.');return}
   const b=$('#qsend');b.disabled=true;b.textContent='Sealing…';
@@ -1868,7 +1902,8 @@ async function exportCard(c,to){
 }
 $('#saveImg').onclick=()=>{closeMore();if(!card.items.length&&!(card.ink||[]).length){toast('Add something to the card first.');return}exportCard(card,card.to)};
 render();route();
-const ready=Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
+const ready=Promise.all([idb.get(K.draft),idb.get(K.box),idb.get(K.drafts)]).then(([d,bx,ds])=>{
+ if(Array.isArray(ds)){drafts=ds;renderDraftBtn()}
  setTimeout(()=>{if(gFlag.get())syncBox()},800);
  if(!/^#open-/.test(location.hash))setTimeout(()=>onboarding(false),700);
  fixNames(d);
@@ -1877,7 +1912,7 @@ const ready=Promise.all([idb.get(K.draft),idb.get(K.box)]).then(([d,bx])=>{
  else if(box.length)persist(K.box,box);
 }).catch(()=>{});
 // another window of the app (the quick-write sheet) may have changed things: re-read them
-async function reloadState(withDraft){try{await ready;const [d,bx]=await Promise.all([idb.get(K.draft),idb.get(K.box)]);if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.filter(b=>!b.archived).length;if(location.hash==='#mailbox')renderBox()}if(withDraft&&d){card=d;sel=null;hist=[];redo=[];render()}bridgePush()}catch(e){}}
+async function reloadState(withDraft){try{await ready;const [d,bx,ds]=await Promise.all([idb.get(K.draft),idb.get(K.box),idb.get(K.drafts)]);if(Array.isArray(ds)){drafts=ds;renderDraftBtn()}if(Array.isArray(bx)){box=bx;$('#boxCount').textContent=box.filter(b=>!b.archived).length;if(location.hash==='#mailbox')renderBox()}if(withDraft&&d){card=d;sel=null;hist=[];redo=[];render()}bridgePush()}catch(e){}}
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.(ai|site)|claudeusercontent/.test(location.hostname)){const had=!!navigator.serviceWorker.controller;let done=false;
  // when a newer version arrives, switch to it right away (only if nothing is being edited in a sheet)
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done||!sheet.hidden||document.body.classList.contains('quick'))return;done=true;location.reload()});
