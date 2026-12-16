@@ -434,6 +434,16 @@ body.selecting .toast.act,body.selecting .toast.low{bottom:calc(130px + env(safe
 .restrip .rth{display:block}.restrip .rth .board{display:block;width:100%;height:auto;pointer-events:none;box-shadow:none}
 .restrip b{font:700 19px/1.1 Gaegu,cursive}.restrip small{display:block;font-size:12px;opacity:.85}
 .restrip .gx{flex:none;width:40px;height:40px;border:0;background:none;color:#fff;font-size:24px}
+.pp{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.pp.big{display:block}.pp .pph{margin:10px 0 4px;font:800 12px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.pprow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pp .ppres{margin-top:8px}
+.gwrap{display:inline-flex;align-items:center}.gwrap .gchip{border-top-right-radius:0;border-bottom-right-radius:0}.gwrap:has(.gexp)>.gchip{border-right:0}
+.gwrap:not(:has(.gexp)) .gchip{border-radius:999px}
+.gexp{min-height:38px;min-width:38px;border:2px solid var(--line);border-left:1px dashed var(--line);border-radius:0 999px 999px 0;background:transparent;font-size:14px;color:inherit}
+.gmem{display:flex;flex-wrap:wrap;gap:6px;width:100%;padding:6px 0 4px 14px;border-left:3px solid var(--line);margin:2px 0 4px 10px}
+.ppall{display:flex;align-items:center;gap:8px;width:100%;margin:12px 0 6px;padding:10px 12px;border:2px dashed var(--line);border-radius:12px;background:transparent;font:800 15px Nunito,sans-serif;color:inherit;text-align:left}
+.ppall i{font-style:normal;opacity:.6}.ppall span{margin-left:auto}
+.fchip.fmore{border-style:dashed}
 .tag{display:inline-block;font:800 11px Nunito,sans-serif;background:#ffd447;color:#1f1d1a;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 .tag.in{background:#fff;color:#1f2f8a}
 .tag.new{background:#e0475f;color:#fff}.tag.in.ask{background:#ffd447;color:#1f1d1a}.envcell small .when{white-space:nowrap}
@@ -1198,12 +1208,12 @@ $('#sealBtn').onclick=()=>{
 };
 function askTo(){
  const fr=contacts.slice().sort((a,b)=>cName(a).localeCompare(cName(b)));
- sheetIn.innerHTML=`<h3>Who\u2019s it for?</h3><p class="hint2" style="text-align:left;font-size:15px">Their name goes on the envelope, and helps you find the card in your mailbox later.</p>${fr.length||groups.length?`<div class="qchips" id="atC">${groups.filter(g=>members(g).length).map(g=>`<button class="chip" data-g="${esc(g.name)}">👥 ${esc(g.name)}</button>`).join('')}${fr.map((c,j)=>`<button class="chip" data-j="${j}">${esc(cName(c))}</button>`).join('')}</div>`:''}<input class="linkbox" id="atIn" maxlength="40" placeholder="Their name" aria-label="Who it's for" autocomplete="off"><button class="wide" id="atGo" style="margin-top:10px">Seal it \u2665</button><button class="wide ghost" id="atSkip">Skip</button>`;
+ sheetIn.innerHTML=`<h3>Who\u2019s it for?</h3><p class="hint2" style="text-align:left;font-size:15px">Their name goes on the envelope, and helps you find the card in your mailbox later.</p>${fr.length?`<div id="atC" style="margin-bottom:10px">${peopleHTML({})}</div>`:''}<input class="linkbox" id="atIn" maxlength="40" placeholder="Their name" aria-label="Who it's for" autocomplete="off"><button class="wide" id="atGo" style="margin-top:10px">Seal it \u2665</button><button class="wide ghost" id="atSkip">Skip</button>`;
  sheet.hidden=false;
  const go=()=>{const v=$('#atIn').value.trim().slice(0,40);if(!v){$('#atIn').focus();toast('Type a name, or tap Skip.');return}closeSheet();change(()=>{card.to=v});const t=$('#to');if(t)t.value=v;sealChecks()};
  $('#atGo').onclick=go;$('#atIn').onkeydown=e=>{if(e.key==='Enter')go()};
  $('#atSkip').onclick=()=>{closeSheet();sealChecks()};
- if($('#atC'))$('#atC').onclick=e=>{const b=e.target.closest('[data-j],[data-g]');if(!b)return;$('#atIn').value=b.dataset.g||cName(fr[+b.dataset.j]);go()};
+ if($('#atC')){const pq=$('#atC .ppq');if(pq){pq.remove();const ai=$('#atIn');ai.placeholder='Their name, or search friends';$('#atC').before(ai);ai.style.marginBottom='8px'}wirePeople($('#atC'),pq?$('#atIn'):null);$('#atC').onclick=e=>{const b=e.target.closest('[data-ct],[data-gp]');if(!b)return;$('#atIn').value=b.dataset.gp!=null?groups[+b.dataset.gp].name:cName(contacts[+b.dataset.ct]);go()}}
  setTimeout(()=>$('#atIn')?.focus(),200);
 }
 function sealChecks(){
@@ -1237,7 +1247,7 @@ const fmt=iso=>new Date(iso).toLocaleDateString(undefined,{month:'short',day:'nu
 const fmtS=iso=>{const d=new Date(iso);return d.toLocaleDateString(undefined,d.getFullYear()===new Date().getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})};
 const isNew=p=>p.received&&!p.seen&&!p.openedMarked&&!lockedUntil(p);
 const invTag=p=>{const v=p.card.invite,past=new Date(v.when)<new Date();let x='';if(p.received)x=p.rsvp==='yes'?' \u00b7 Going \u2713':p.rsvp==='no'?' \u00b7 Can\u2019t go':past?'':' \u00b7 RSVP?';else if((p.rsvps||[]).length)x=' \u00b7 '+p.rsvps.filter(y=>y.v==='yes').length+' in';return `<b class="tag in${p.received&&!p.rsvp&&!past?' ask':''}">\ud83d\udcc5 ${esc(invShort(v.when))}${x}</b>`};
-const fromFriend=(p,c)=>{const ns=[normName(cName(c)),normName(c.name)].filter(Boolean);if(p.received)return ns.includes(normName(p.from));if(p.deliveredGroup){const g=groups.find(x=>x.id===p.deliveredGroup);if(g&&g.uids.includes(c.uid))return true}return p.deliveredUid===c.uid||ns.includes(normName(p.to))};
+const fromFriend=(p,c)=>{const ns=[normName(cName(c)),normName(c.name)].filter(Boolean);if(p.received)return (!!p.fu&&p.fu===c.uid)||ns.includes(normName(p.from));if(p.deliveredGroup){const g=groups.find(x=>x.id===p.deliveredGroup);if(g&&g.uids.includes(c.uid))return true}return p.deliveredUid===c.uid||ns.includes(normName(p.to))};
 function inFilter(p,f){
  if(f==='archived')return !!p.archived;
  if(p.archived)return false;
@@ -1245,6 +1255,7 @@ function inFilter(p,f){
  if(f==='out')return !p.received&&!!p.sentId;
  if(f==='todo')return !p.received&&!p.sentId;
  if(f.startsWith('f:')){const c=contacts.find(x=>x.uid===f.slice(2));return c?fromFriend(p,c):false}
+ if(f.startsWith('g:')){const g=groups.find(x=>x.id===f.slice(2));return g?(p.deliveredGroup===g.id||members(g).some(c=>fromFriend(p,c))):false}
  return true;
 }
 function renderHint(){
@@ -1277,6 +1288,14 @@ function bdaySheet(c,back){
   bdays[c.uid]=String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');saveBdays();toast(`Saved. You\u2019ll be reminded before ${cName(c)}\u2019s birthday.`);renderBox();back()};
  if($('#bdDel'))$('#bdDel').onclick=()=>{delete bdays[c.uid];saveBdays();renderBox();back()};
 }
+function peopleFilterSheet(){
+ const ct=boxFilter.startsWith('f:')?boxFilter.slice(2):'',g=boxFilter.startsWith('g:')?groups.findIndex(x=>'g:'+x.id===boxFilter):null;
+ sheetIn.innerHTML=`<h3>Show cards with\u2026</h3><div id="pfPP">${peopleHTML({ct,gp:g!=null&&g>=0?g:null})}</div><div class="sb"><button id="pfAll">Everyone</button><button id="cx">Close</button></div>`;
+ sheet.hidden=false;$('#cx').onclick=closeSheet;
+ $('#pfAll').onclick=()=>{boxFilter='all';closeSheet();renderBox()};
+ wirePeople($('#pfPP'));
+ $('#pfPP').onclick=e=>{const b=e.target.closest('[data-ct],[data-gp]');if(!b)return;boxFilter=b.dataset.ct!=null?'f:'+contacts[+b.dataset.ct].uid:'g:'+groups[+b.dataset.gp].id;if(selMode)picked.clear();closeSheet();renderBox()};
+}
 function renderBox(){
  renderAcct();setTimeout(checkReceipts,300);bridgePush();
  $('#boxCount').textContent=box.filter(b=>!b.archived).length;
@@ -1284,12 +1303,16 @@ function renderBox(){
  const L=$('#boxList');
  if(!box.length){selMode=false;picked.clear();updSelBar();$('#boxTools').innerHTML='';$('#selBtn').hidden=true;L.innerHTML=`<div class="nobox">${stkImg('mailbox')}<p>No postcards yet.<br>Seal your first one and it lands here. Cards friends send you land here too.</p><a class="go" href="#write">Write a postcard</a></div>`;return}
  const live=box.filter(b=>!b.archived),nTodo=live.filter(p=>!p.received&&!p.sentId).length,fr=contacts.filter(c=>live.some(p=>fromFriend(p,c))),nArch=box.length-live.length;
- if(boxFilter.startsWith('f:')&&!fr.some(c=>'f:'+c.uid===boxFilter))boxFilter='all';
+ if(boxFilter.startsWith('f:')&&!contacts.some(c=>'f:'+c.uid===boxFilter))boxFilter='all';
+ if(boxFilter.startsWith('g:')&&!groups.some(g=>'g:'+g.id===boxFilter))boxFilter='all';
+ const many=fr.length>4,selF=boxFilter.startsWith('f:')&&contacts.find(c=>'f:'+c.uid===boxFilter),selG=boxFilter.startsWith('g:')&&groups.find(g=>'g:'+g.id===boxFilter);
+ let frShow=many?recentPeople(99).filter(c=>fr.includes(c)).slice(0,3):fr;if(selF&&!frShow.includes(selF))frShow=[selF,...frShow];
  if(boxFilter==='archived'&&!nArch)boxFilter='all';
  const chip=(k,label,n)=>`<button class="fchip${boxFilter===k?' on':''}" data-f="${esc(k)}">${esc(label)}${n!=null?` <i>${n}</i>`:''}</button>`;
  if(boxFilter==='todo'&&!nTodo)boxFilter='all';
  const todoBan=nTodo&&boxFilter!=='todo'&&!selMode?`<div class="todoban"><span aria-hidden="true">\u2709\ufe0f</span><b>${nTodo>1?nTodo+' cards are':'1 card is'} sealed but not sent</b><button id="todoGo">${nTodo>1?'Show them':'Send now'}</button></div>`:'';
- $('#boxTools').innerHTML=todoBan+`<div class="fchips" role="group" aria-label="Show">${chip('all','All',live.length)}${chip('in','Received',live.filter(p=>p.received).length)}${chip('out','Sent',live.filter(p=>!p.received&&p.sentId).length)}${nTodo?chip('todo','Not sent',nTodo):''}${fr.map(c=>chip('f:'+c.uid,cName(c))).join('')}${nArch?chip('archived','Archived',nArch):''}</div>`;
+ $('#boxTools').innerHTML=todoBan+`<div class="fchips" role="group" aria-label="Show">${chip('all','All',live.length)}${chip('in','Received',live.filter(p=>p.received).length)}${chip('out','Sent',live.filter(p=>!p.received&&p.sentId).length)}${nTodo?chip('todo','Not sent',nTodo):''}${selG?chip('g:'+selG.id,'\ud83d\udc65 '+selG.name):''}${frShow.map(c=>chip('f:'+c.uid,cName(c))).join('')}${many||groups.some(g=>members(g).length)&&fr.length>1?`<button class="fchip fmore" id="frMore" aria-haspopup="dialog">${many?'More':'Groups'} \u25be</button>`:''}${nArch?chip('archived','Archived',nArch):''}</div>`;
+ if($('#frMore'))$('#frMore').onclick=()=>peopleFilterSheet();
  if($('#todoGo'))$('#todoGo').onclick=()=>{const t=live.filter(p=>!p.received&&!p.sentId);if(t.length===1)sendSheet(t[0],false);else{boxFilter='todo';renderBox()}};
  {const sb=$('#selBtn');sb.hidden=false;sb.textContent=selMode?'Cancel':'Select'}
  const shown=box.map((p,i)=>[p,i]).filter(([p])=>inFilter(p,boxFilter));
@@ -1549,14 +1572,15 @@ async function sendEntry(p){
  return linkFor(id);
 }
 function sendSheet(p,fresh){
- sheetIn.innerHTML=`<h3>${fresh?'Sealed! Send it now?':'Send this postcard'}</h3><p class="hint2" style="text-align:left;font-size:15px">You’ll get a link to text or DM${p.to?' to '+esc(p.to):''}. When they open it, the envelope opens on their phone and the card lands in their mailbox.</p><div id="sendBody">${contacts.length?`<div class="whenrow inrow"><b style="font:700 18px Gaegu,cursive">to their mailbox</b>${groups.map((g,k)=>members(g).length?`<button class="chip gchip${!(p.card.re&&p.card.re.uid)&&groupFor(p.to)===g?' on':''}" data-gp="${k}">👥 ${esc(g.name)} <i>${members(g).length}</i></button>`:'').join('')}${contacts.map((c,j)=>`<button class="chip${(p.card.re&&p.card.re.uid&&contacts.some(x=>x.uid===p.card.re.uid)?p.card.re.uid===c.uid:!groupFor(p.to)&&contactFor(p.to)===c)?' on':''}" data-ct="${j}">${esc(cName(c))}</button>`).join('')}</div>`:''}<div class="whenrow"><b style="font:700 18px Gaegu,cursive">opens</b><button class="chip on" id="wNow">right away</button><button class="chip" id="wDate">on a date</button><input type="date" id="wIn" hidden aria-label="Open date"></div><button class="wide" id="mk" style="background:var(--seal);color:#fff;border-color:var(--seal)">Get send link</button></div><div class="sb"><button id="cx">${fresh?'Later':'Close'}</button></div>`;
+ sheetIn.innerHTML=`<h3>${fresh?'Sealed! Send it now?':'Send this postcard'}</h3><p class="hint2" style="text-align:left;font-size:15px">You’ll get a link to text or DM${p.to?' to '+esc(p.to):''}. When they open it, the envelope opens on their phone and the card lands in their mailbox.</p><div id="sendBody">${contacts.length?`<div class="inrow ppwrap" id="sendPP"><b style="font:700 18px Gaegu,cursive;display:block;margin-bottom:6px">to their mailbox</b>${(()=>{const reU=p.card.re&&p.card.re.uid&&contacts.some(x=>x.uid===p.card.re.uid)?p.card.re.uid:'';const g=reU?null:groupFor(p.to),c=reU?null:(g?null:contactFor(p.to));return peopleHTML({ct:reU||(c&&c.uid)||'',gp:g?groups.indexOf(g):null})})()}</div>`:''}<div class="whenrow"><b style="font:700 18px Gaegu,cursive">opens</b><button class="chip on" id="wNow">right away</button><button class="chip" id="wDate">on a date</button><input type="date" id="wIn" hidden aria-label="Open date"></div><button class="wide" id="mk" style="background:var(--seal);color:#fff;border-color:var(--seal)">Get send link</button></div><div class="sb"><button id="cx">${fresh?'Later':'Close'}</button></div>`;
  sheet.hidden=false;sheet.style.zIndex=80;onSheetClose=()=>{sheet.style.zIndex=''};
  $('#cx').onclick=closeSheet;
  const mk=$('#mk');
  const pickedCt=()=>{const b=$('#sendBody [data-ct].on');return b?contacts[+b.dataset.ct]:null};
  const pickedGp=()=>{const b=$('#sendBody [data-gp].on');return b?groups[+b.dataset.gp]:null};
  const mkLabel=()=>{if(!mk||mk.disabled)return;const g=pickedGp();mk.textContent=g?`Send to ${g.name} (${members(g).length} mailboxes) ♥`:pickedCt()?`Send to ${poss(cName(pickedCt()))} mailbox ♥`:'Get send link'};
- $('#sendBody').onclick=e=>{const b=e.target.closest('[data-ct],[data-gp]');if(!b)return;const was=b.classList.contains('on');document.querySelectorAll('#sendBody [data-ct],#sendBody [data-gp]').forEach(x=>x.classList.remove('on'));if(!was)b.classList.add('on');mkLabel()};
+ wirePeople($('#sendPP'));
+ $('#sendBody').onclick=e=>{const b=e.target.closest('[data-ct],[data-gp]');if(!b)return;const was=b.classList.contains('on');ppMark($('#sendBody'),was?null:b);mkLabel()};
  mkLabel();
  const show=url=>{const canShare=!!navigator.share;$('#sendBody').innerHTML=`<input class="linkbox" id="lnk" readonly value="${esc(url)}" aria-label="Send link"><div class="grp" style="margin:10px 0">${canShare?'<button class="wide" id="shr" style="flex:1;margin:0">Share</button>':''}<button class="wide" id="cp" style="flex:1;margin:0">Copy link</button></div>`;
   if(canShare)$('#shr').onclick=()=>navigator.share({title:'A postcard for you',text:`${p.from||'Someone'} sent you a postcard ✉️`,url}).catch(()=>{});
@@ -1920,6 +1944,35 @@ const ldJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catc
 let groups=ldJ('postcards.groups.v1',[]);const saveGroups=()=>svJ('postcards.groups.v1',groups);
 let bdays=ldJ('postcards.bdays.v1',{});const saveBdays=()=>svJ('postcards.bdays.v1',bdays);
 const members=g=>contacts.filter(c=>g.uids.includes(c.uid));
+// most recent people you've traded cards with
+function lastWith(c){let t=0;for(const p of box){if(p.archived||!fromFriend(p,c))continue;const x=Date.parse(p.created)||0;if(x>t)t=x}return t}
+function recentPeople(n,first){const l=contacts.map(c=>({c,t:lastWith(c)})).filter(x=>x.t).sort((a,b)=>b.t-a.t).map(x=>x.c);if(first){const i=l.indexOf(first);if(i>=0)l.splice(i,1);l.unshift(first)}return l.slice(0,n)}
+// friend + group picker; long lists get search, a Recent row, folded groups and a closed "All friends" list
+const PP_BIG=6;
+function peopleHTML(sel){
+ sel=sel||{};const all=contacts.map((c,j)=>({c,j})).sort((a,b)=>cName(a.c).localeCompare(cName(b.c)));
+ const gs=groups.map((g,k)=>({g,k})).filter(x=>members(x.g).length);
+ const ch=x=>`<button class="chip${sel.ct&&sel.ct===x.c.uid?' on':''}" data-ct="${x.j}">${esc(cName(x.c))}</button>`;
+ const gch=(x,big)=>`<span class="gwrap"><button class="chip gchip${sel.gp===x.k?' on':''}" data-gp="${x.k}">\ud83d\udc65 ${esc(x.g.name)} <i>${members(x.g).length}</i></button>${big?`<button class="gexp" data-gx="${x.k}" aria-expanded="false" aria-label="Show who\u2019s in ${esc(x.g.name)}">\u25be</button>`:''}</span>`;
+ if(all.length<=PP_BIG)return `<div class="pp">${gs.map(x=>gch(x,false)).join('')}${all.map(ch).join('')}</div>`;
+ const selC=sel.ct&&contacts.find(c=>c.uid===sel.ct);
+ const rec=recentPeople(4,selC).map(c=>({c,j:contacts.indexOf(c)}));
+ return `<div class="pp big"><input class="linkbox ppq" placeholder="Search ${all.length} friends" aria-label="Search friends" autocomplete="off"><div class="pprow ppres" hidden></div><div class="ppmain">${rec.length?`<p class="pph">Recent</p><div class="pprow">${rec.map(ch).join('')}</div>`:''}${gs.length?`<p class="pph">Groups</p><div class="pprow">${gs.map(x=>gch(x,true)+`<div class="gmem" data-gm="${x.k}" hidden>${members(x.g).map(c=>ch({c,j:contacts.indexOf(c)})).join('')}</div>`).join('')}</div>`:''}<button class="ppall" type="button" aria-expanded="false">All friends <i>${all.length}</i><span aria-hidden="true">\u25b8</span></button><div class="pprow ppallL" hidden>${all.map(ch).join('')}</div></div></div>`;
+}
+function wirePeople(root,qIn){
+ if(!root)return;const q=qIn||root.querySelector('.ppq');
+ if(q)q.oninput=()=>{const v=normName(q.value),res=root.querySelector('.ppres'),main=root.querySelector('.ppmain');if(!v){res.hidden=true;main.hidden=false;return}
+  const on=new Set([...root.querySelectorAll('.on[data-ct],.on[data-gp]')].map(b=>b.dataset.ct?'c'+b.dataset.ct:'g'+b.dataset.gp));
+  const gh=groups.map((g,k)=>({g,k})).filter(x=>members(x.g).length&&normName(x.g.name).includes(v));
+  const hit=contacts.map((c,j)=>({c,j})).filter(x=>normName(cName(x.c)).includes(v)||normName(x.c.name).includes(v)).sort((a,b)=>cName(a.c).localeCompare(cName(b.c)));
+  res.innerHTML=gh.map(x=>`<button class="chip gchip${on.has('g'+x.k)?' on':''}" data-gp="${x.k}">\ud83d\udc65 ${esc(x.g.name)} <i>${members(x.g).length}</i></button>`).join('')+hit.map(x=>`<button class="chip${on.has('c'+x.j)?' on':''}" data-ct="${x.j}">${esc(cName(x.c))}</button>`).join('')||'<p class="hint2" style="margin:4px 0">No friend by that name.</p>';
+  res.hidden=false;main.hidden=true};
+ root.addEventListener('click',e=>{
+  const x=e.target.closest('[data-gx]');if(x){const m=root.querySelector(`[data-gm="${x.dataset.gx}"]`);m.hidden=!m.hidden;x.setAttribute('aria-expanded',String(!m.hidden));x.textContent=m.hidden?'\u25be':'\u25b4';return}
+  const a=e.target.closest('.ppall');if(a){const l=root.querySelector('.ppallL');l.hidden=!l.hidden;a.setAttribute('aria-expanded',String(!l.hidden));a.querySelector('span').textContent=l.hidden?'\u25b8':'\u25be'}});
+}
+// mark every copy of a picked friend/group (it can show in Recent, a group and All friends)
+function ppMark(root,b){root.querySelectorAll('[data-ct].on,[data-gp].on').forEach(x=>x.classList.remove('on'));if(!b)return;const sel=b.dataset.ct!=null?`[data-ct="${b.dataset.ct}"]`:`[data-gp="${b.dataset.gp}"]`;root.querySelectorAll(sel).forEach(x=>x.classList.add('on'))}
 const groupFor=name=>{const n=normName(name);return n?groups.find(g=>normName(g.name)===n&&members(g).length)||null:null};
 const cName=c=>c?(nicks[c.uid]||c.name||'friend'):'';
 const contactFor=name=>{const n=normName(name);return n?contacts.find(c=>normName(cName(c))===n)||contacts.find(c=>normName(c.name)===n)||null:null};
