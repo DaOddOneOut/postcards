@@ -10,7 +10,7 @@ class QuickWriteActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         web = WebView(this)
-        setContentView(web)
+        setContentView(padForBars(this, web))
         Web.setup(this, web, true)
         val to = intent.getStringExtra("to").orEmpty()
         web.loadUrl(Store.BASE + "#quick" + (if (to.isNotBlank()) "/" + android.net.Uri.encode(to) else ""))
